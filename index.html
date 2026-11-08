@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เครื่องมือ PDF ไทย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="nofile">
+<header class="top">
+  <div class="top-in">
+    <div class="brand" title="เครื่องมือ PDF ไทย"><div class="brand-mark" aria-hidden="true">PDF</div><h1 id="brandName">เครื่องมือ PDF ไทย</h1></div>
+    <nav class="tabs" role="tablist" id="tabs">
+      <button class="tab tab-read" role="tab" data-tab="read" aria-selected="true" type="button">อ่าน</button>
+      <span class="tabs-label" aria-hidden="true">เครื่องมือ</span>
+      <button class="tab" role="tab" data-tab="info" type="button">ข้อมูลไฟล์</button>
+      <button class="tab" role="tab" data-tab="pages" type="button">จัดการหน้า</button>
+      <button class="tab" role="tab" data-tab="compress" type="button">บีบอัด</button>
+      <button class="tab" role="tab" data-tab="gray" type="button">ขาวดำ</button>
+      <button class="tab" role="tab" data-tab="images" type="button">ดึงรูปภาพ</button>
+    </nav>
+    <div class="filechip" id="filechip"></div>
+    <div class="top-actions">
+      <button class="btn sm ghost" id="btnUndo" type="button" disabled title="ย้อนกลับการแก้ไขล่าสุด">↶ ย้อนกลับ</button>
+      <button class="btn sm" id="btnOpen" type="button" title="เปิดไฟล์ PDF หรือภาพอื่น">เปิดไฟล์อื่น</button>
+      <button class="btn sm primary" id="btnSave" type="button" disabled>บันทึก PDF</button>
+    </div>
+  </div>
+</header>
+<input type="file" id="fileInput" accept="application/pdf,.pdf,.ai,image/jpeg,image/png,image/tiff,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.tif,.tiff,.webp,.gif,.bmp" multiple hidden>
+<input type="file" id="fileInsert" accept="application/pdf,.pdf,.ai,image/jpeg,image/png,image/tiff,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.tif,.tiff,.webp,.gif,.bmp" multiple hidden>
+<main id="main"></main>
+<div class="busy" id="busy" role="status" aria-live="polite"><div class="busy-box"><b id="busyMsg">กำลังทำงาน…</b><div class="bar"><div id="busyBar"></div></div><small class="muted" id="busySub"></small></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script>self.pako = { inflate: d => fflate.unzlibSync(d) };</script>
+<script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js"></script>
+<script src="js/vendor/gray-jpeg-encoder.js"></script>
+<script src="js/01-core.js"></script>
+<script src="js/02-document.js"></script>
+<script src="js/03-views-info-pages.js"></script>
+<script src="js/04-compress-gray.js"></script>
+<script src="js/05-reader-print.js"></script>
+<script src="js/06-export-images.js"></script>
+<script src="js/07-image-import.js"></script>
+<script src="js/08-extract-sample-init.js"></script>
+</body>
+</html>
