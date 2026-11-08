@@ -41,12 +41,31 @@ function jpegInfo(b) {
         if (u === 1 && x > 1) { info.dpiX = x; info.dpiY = y; } else if (u === 2 && x > 1) { info.dpiX = x * 2.54; info.dpiY = y * 2.54; }
       } else if (m === 0xE1 && latin(b, s, s + 6) === 'Exif\0\0') parseExif(b, s + 6, info);
       else if (m === 0xE2 && latin(b, s, s + 12) === 'ICC_PROFILE\0') info.icc.push({ seq: b[s + 12], data: b.subarray(s + 14, e) });
+      else if (m === 0xED && latin(b, s, s + 14) === 'Photoshop 3.0\0') psdRes(b, s + 14, e, info);
       else if (m === 0xEE && latin(b, s, s + 5) === 'Adobe') info.adobe = true;
       else if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) { info.bpc = b[s]; info.h = (b[s + 1] << 8) | b[s + 2]; info.w = (b[s + 3] << 8) | b[s + 4]; info.comps = b[s + 5]; }
     } catch { }
     i = e;
   }
+  // JPEG จาก Photoshop (โดยเฉพาะ CMYK) มักไม่มี JFIF และอาจเก็บ dpi ไว้ใน APP13 อย่างเดียว
+  if (!info.dpiX && info.psDpiX) { info.dpiX = info.psDpiX; info.dpiY = info.psDpiY; }
   return info;
+}
+/** อ่าน ResolutionInfo (8BIM 0x03ED) จาก APP13 ของ Photoshop: ค่า fixed 16.16, หน่วย 1 = ppi, 2 = ppcm */
+function psdRes(b, o, end, info) {
+  const u16 = p => (b[p] << 8) | b[p + 1], u32 = p => ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) >>> 0;
+  while (o + 12 <= end && latin(b, o, o + 4) === '8BIM') {
+    const id = u16(o + 4); let p = o + 6;
+    p += (b[p] + 2) & ~1;                       // ชื่อแบบ Pascal string เติมให้เป็นเลขคู่
+    const size = u32(p); p += 4;
+    if (id === 0x03ED && size >= 16 && p + 16 <= end) {
+      const f = u => u === 2 ? 2.54 : 1;
+      const x = u32(p) / 65536 * f(u16(p + 4)), y = u32(p + 8) / 65536 * f(u16(p + 12));
+      if (x > 1) { info.psDpiX = x; info.psDpiY = y > 1 ? y : x; }
+      return;
+    }
+    o = p + size + (size & 1);
+  }
 }
 function pngInfo(b) {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -173,7 +192,9 @@ function orientMatrix(o, dw, dh, x, y) {
 function pageGeom(pg, o) {
   const rot = pg.orient >= 5 && pg.orient <= 8;
   const pw = rot ? pg.h : pg.w, ph = rot ? pg.w : pg.h;
-  const okDpi = v => v && v >= o.minDpi;
+  // ใช้ dpi ที่ภาพระบุไว้จริงเสมอ ใช้ค่าสำรองเฉพาะเมื่อภาพไม่ระบุ dpi
+  // หรือผู้ใช้ติ๊กเองให้แทนค่า dpi ที่ต่ำกว่า minDpi (เช่นรูปมือถือที่ติด 72 dpi มาโดยไม่มีความหมาย)
+  const okDpi = v => v > 0 && !(o.lowDpiFix && v < o.minDpi);
   let dX = rot ? pg.dpiY : pg.dpiX, dY = rot ? pg.dpiX : pg.dpiY;
   if (!okDpi(dX) || !okDpi(dY)) { dX = dY = o.fallbackDpi; }
   const natW = pw * 72 / dX, natH = ph * 72 / dY;
@@ -200,7 +221,7 @@ async function imagesToPDF(pages, o) {
   busy.set(0.98, 'บันทึกไฟล์'); await sleep(0);
   return doc.save({ useObjectStreams: true });
 }
-const IMGOPT = { size: null, fallbackDpi: 300, minDpi: 100, orient: 'auto', margin: 10, noUpscale: true, sortName: true };
+const IMGOPT = { size: null, fallbackDpi: 300, minDpi: 100, lowDpiFix: false, orient: 'auto', margin: 10, noUpscale: true, sortName: true };
 /** อ่านไฟล์ภาพ แสดงหน้าต่างตั้งค่า แล้วคืน PDF (bytes) หรือ null ถ้ายกเลิก */
 async function imagesDialog(files, purpose) {
   busy.on('กำลังอ่านไฟล์ภาพ');
@@ -215,7 +236,7 @@ async function imagesDialog(files, purpose) {
   const orig = pages.slice(); const coll = new Intl.Collator('th', { numeric: true });
   const sorted = pages.slice().sort((a, b) => coll.compare(a.name, b.name));
   if (files.length > 1 && IMGOPT.sortName) pages = sorted;
-  const allDpi = pages.every(p => p.dpiX >= IMGOPT.minDpi);
+  const allDpi = pages.every(p => p.dpiX > 0);
   const size0 = IMGOPT.size || (allDpi ? 'auto' : 'A4');
   const paperOnly = h('div', { style: 'display:grid;gap:10px', hidden: size0 === 'auto' },
     h('div', { class: 'row', style: 'gap:16px' },
@@ -232,12 +253,13 @@ async function imagesDialog(files, purpose) {
       pages.length > 8 ? h('tr', null, h('td', { colspan: '5', class: 'muted' }, `และอีก ${pages.length - 8} หน้า`)) : null))),
     h('label', { class: 'field' }, h('span', null, 'ขนาดหน้า'), sizeSel),
     paperOnly,
-    h('label', { class: 'field' }, h('span', null, `ถ้าภาพไม่ระบุ dpi หรือต่ำกว่า ${IMGOPT.minDpi} (เช่นรูปจากมือถือ) ให้ถือว่าเป็น`), h('select', { id: 'imDpi' }, [150, 200, 300, 400, 600].map(v => h('option', { value: v, selected: IMGOPT.fallbackDpi === v }, v + ' dpi')))),
+    h('label', { class: 'field' }, h('span', null, 'ถ้าภาพไม่ระบุ dpi ให้ถือว่าเป็น'), h('select', { id: 'imDpi' }, [150, 200, 300, 400, 600].map(v => h('option', { value: v, selected: IMGOPT.fallbackDpi === v }, v + ' dpi')))),
+    h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'imLowFix', checked: IMGOPT.lowDpiFix }), h('span', null, `ใช้ค่านี้แทนด้วย เมื่อภาพระบุ dpi ต่ำกว่า ${IMGOPT.minDpi} (เช่นรูปมือถือที่ติด 72 dpi มา) — ปกติใช้ dpi ตามที่ภาพระบุไว้จริง`)),
     files.length > 1 ? h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'imSort', checked: IMGOPT.sortName }), h('span', null, 'เรียงตามชื่อไฟล์ (ภาพ1, ภาพ2, … ภาพ10)')) : null,
     h('small', { class: 'muted' }, 'JPEG ถูกฝังเป็นไฟล์เดิมทุกไบต์ (ไม่บีบซ้ำ) รวมถึง CMYK และโปรไฟล์สี ICC · PNG/TIFF เก็บแบบไม่สูญเสีย · TIFF CMYK คงเป็น CMYK'));
   const ok = await modal(purpose === 'insert' ? 'แทรกภาพเป็นหน้า PDF' : 'สร้าง PDF จากภาพ', body, [{ label: 'ยกเลิก', value: null }, { label: purpose === 'insert' ? 'แทรก' : 'สร้าง PDF', value: 1, primary: true }]);
   if (!ok) return null;
-  IMGOPT.size = $('#imSize').value; IMGOPT.fallbackDpi = +$('#imDpi').value;
+  IMGOPT.size = $('#imSize').value; IMGOPT.fallbackDpi = +$('#imDpi').value; IMGOPT.lowDpiFix = $('#imLowFix').checked;
   IMGOPT.orient = $('#imOr').value; IMGOPT.margin = Math.max(0, +$('#imMargin').value || 0); IMGOPT.noUpscale = $('#imNoUp').checked;
   if ($('#imSort')) IMGOPT.sortName = $('#imSort').checked;
   if (files.length > 1) pages = IMGOPT.sortName ? sorted : orig;
@@ -255,7 +277,7 @@ async function openFiles(list) {
   const pdfs = files.filter(f => !isImageFile(f)), imgs = files.filter(isImageFile);
   if (!pdfs.length && imgs.length) {
     const r = await imagesDialog(imgs, 'open'); if (!r) return;
-    S.name = r.name; S.base = r.name.replace(/\.pdf$/i, ''); S.origBytes = r.bytes; S.history = []; S.tags = []; resetReader();
+    S.name = r.name; S.base = r.name.replace(/\.pdf$/i, ''); S.origBytes = r.bytes; S.savedBytes = null; S.history = []; S.tags = []; resetReader();
     await loadWorking(r.bytes); toast(`สร้าง PDF ${r.pages} หน้าแล้ว กด “บันทึก PDF” เพื่อเก็บไฟล์`, 5000);
     return;
   }

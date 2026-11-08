@@ -5,7 +5,7 @@ async function openFile(file) {
   const buf = new Uint8Array(await file.arrayBuffer());
   if (!isPDF(buf)) { toast(/\.ai$/i.test(file.name) ? 'ไฟล์ AI นี้ไม่ได้บันทึกแบบ PDF Compatible เปิดใน Illustrator แล้วบันทึกใหม่โดยติ๊ก “Create PDF Compatible File”' : 'ไฟล์นี้ไม่ใช่ PDF หรือภาพที่รองรับ', 7000); return; }
   S.name = file.name.replace(/\.ai$/i, '.pdf'); S.base = file.name.replace(/\.(pdf|ai)$/i, '') || 'เอกสาร';
-  S.origBytes = buf; S.history = []; S.tags = []; resetReader();
+  S.origBytes = S.savedBytes = buf; S.history = []; S.tags = []; resetReader();
   await loadWorking(buf);
 }
 function askPassword(reason) {
@@ -44,7 +44,35 @@ async function undo() {
   S.tags = prev.tags; await loadWorking(prev.bytes); toast('ย้อนกลับแล้ว');
 }
 const outName = () => `${S.base}${S.tags.length ? '_' + S.tags.join('_') : ''}.pdf`;
-async function savePDF() { if (S.bytes) await saveBlob(outName(), new Blob([S.bytes], { type: 'application/pdf' })); }
+async function savePDF() {
+  if (!S.bytes) return false;
+  const b = S.bytes, ok = await saveBlob(outName(), new Blob([b], { type: 'application/pdf' }));
+  if (ok) S.savedBytes = b;
+  return ok;
+}
+/** มีงานที่ยังไม่ได้บันทึกหรือไม่ (ไฟล์ที่สร้างจากภาพนับว่ายังไม่บันทึกจนกว่าจะกดบันทึก) */
+const isDirty = () => !!S.bytes && S.bytes !== S.savedBytes;
+/** ปิดไฟล์ที่เปิดอยู่ กลับไปหน้าแรก (ถามก่อนถ้ายังไม่ได้บันทึก) */
+async function closeFile() {
+  if (!S.bytes) return;
+  if (isDirty() || planDirty) {
+    const why = isDirty() ? (S.history.length ? 'ไฟล์นี้มีการแก้ไขที่ยังไม่ได้บันทึก' : 'PDF ที่สร้างจากภาพนี้ยังไม่ได้บันทึก') : 'การจัดหน้ายังไม่ได้กด “นำไปใช้”';
+    const v = await modal('ปิดไฟล์', h('p', { style: 'margin:0' }, `${why} ถ้าปิดตอนนี้งานจะหายไป`),
+      [{ label: 'ยกเลิก', value: null }, isDirty() ? { label: 'บันทึกก่อนปิด', value: 'save', primary: true } : null, { label: 'ปิดโดยไม่บันทึก', value: 'close', primary: !isDirty() }].filter(Boolean));
+    if (!v) return;
+    if (v === 'save' && !(await savePDF())) return;
+  }
+  if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch { } }
+  if (readerIO) { readerIO.disconnect(); readerIO = null; }
+  cancelRenders();
+  // คืนหน่วยความจำของ pdf.js ทั้งไฟล์หลักและไฟล์ที่แทรกเข้ามาในแท็บจัดการหน้า
+  const pjs = new Set([S.pj, ...SOURCES.map(s => s.pj)].filter(Boolean));
+  for (const pj of pjs) { try { await pj.destroy(); } catch { } }
+  Object.assign(S, { name: '', base: '', bytes: null, origBytes: null, savedBytes: null, doc: null, pj: null, history: [], tags: [], analysis: null, libError: null, encrypted: false });
+  S.version++; iccCache.clear(); thumbCache.clear();
+  resetReader(); resetPlan(); SOURCES = [];
+  await renderAll();
+}
 const canEdit = () => !!S.doc && !S.encrypted;
 function resetReader() { S.tab = 'read'; RV.cur = 1; RV.rot = 0; RV.mode = 'width'; SR.q = ''; SR.hits = []; SR.idx = -1; }
 

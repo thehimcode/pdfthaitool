@@ -34,6 +34,11 @@ tools/build-single.mjs     รวมเป็นไฟล์เดียว → 
 - pdf.js 3.11.174 (UMD) — แสดงผล/ข้อความ/ภาพที่ถอดเองไม่ได้ (`S.pj`)
 - fflate 0.8.2 — ZIP และ inflate (ทำ shim `self.pako` ให้ UTIF)
 - UTIF 3.1.0 — อ่าน TIFF
+- qrcode-generator 1.4.4 — สร้าง QR พร้อมเพย์ในหน้าต่างบริจาค (โหลดเฉพาะตอนกดปุ่มบริจาค)
+
+## ปุ่มบริจาคทุนการศึกษา
+ปุ่มมุมขวาบน (`#btnDonate`) ตั้งค่าช่องทางที่ค่าคงที่ `DONATE` ใน `js/03-views-info-pages.js`
+ใส่ `promptpay` แล้วจะสร้าง QR พร้อมเพย์ให้เอง ช่องที่เว้นว่างจะไม่แสดง
 
 ## จุดที่ต้องระวัง
 - เวลาแก้เอกสารใหม่ที่โหลดด้วย `PDFDocument.load` ให้ตั้ง `CUR = doc.context` ระหว่างทำงาน (ฟังก์ชัน `L()/dget()` ใช้ context นี้) แล้วคืน `CUR = null` ใน finally

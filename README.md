@@ -24,4 +24,9 @@
 `node tools/build-single.mjs` → `dist/pdf-thai-tool.html`
 
 ## สัญญาอนุญาตของส่วนประกอบ
-pdf-lib (MIT), pdf.js (Apache-2.0), fflate (MIT), UTIF (MIT), ตัวเข้ารหัส JPEG ดัดแปลงจาก jpeg-js (BSD-3-Clause)
+pdf-lib (MIT), pdf.js (Apache-2.0), fflate (MIT), UTIF (MIT), qrcode-generator (MIT), ตัวเข้ารหัส JPEG ดัดแปลงจาก jpeg-js (BSD-3-Clause),
+ฟอนต์ IBM Plex Sans Thai / IBM Plex Mono / Chakra Petch (SIL OFL 1.1) — ดูรายละเอียดในโปรแกรม: หน้าแรก → “เครดิตและสัญญาอนุญาต”
+
+## ตั้งค่าก่อนเผยแพร่
+- ช่องทางบริจาค: `DONATE` ใน `js/03-views-info-pages.js`
+- ช่องทางแจ้งปัญหา: `FEEDBACK` ในไฟล์เดียวกัน (ใส่ลิงก์ Google Form หรืออีเมล)

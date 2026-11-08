@@ -57,6 +57,17 @@ body.nofile .filechip { justify-content: flex-start; }
 .filechip .fname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .filechip .tag { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
 .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* ปุ่มบริจาค มุมขวาบน */
+.btn.donate { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); flex: none; }
+.btn.donate:hover:not(:disabled) { background: var(--accent-soft); }
+.donate-short { display: none; }
+body.nofile .btn.donate { margin-left: auto; }
+.donate-qr { justify-self: center; background: #fff; padding: 10px; border-radius: 10px; border: 1px solid var(--line); line-height: 0; }
+.donate-qr img, .donate-qr canvas { width: 220px; height: 220px; image-rendering: pixelated; }
+.donate-list { display: grid; gap: 8px; margin: 0; }
+.donate-list > div { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.donate-list dt { font-size: 12.5px; color: var(--muted); }
+.donate-list dd { margin: 0; font-weight: 600; font-family: var(--f-mono); }
 .tabs { display: flex; gap: 0; overflow-x: auto; align-self: stretch; scrollbar-width: none; flex: none; }
 .tab { border: 0; background: none; padding: 0 11px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; cursor: pointer; color: var(--muted); white-space: nowrap; font-weight: 500; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
@@ -99,6 +110,10 @@ input[type="range"] { accent-color: var(--accent); }
 .drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
 .feature { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 4px; }
+.home-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; padding: 6px 0 12px; font-size: 13.5px; }
+.home-foot a, .linkbtn { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.home-foot a:hover, .linkbtn:hover { color: var(--accent); }
+.linkbtn { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
 .feature .k { font: 500 12px var(--f-mono); color: var(--accent); }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
@@ -201,6 +216,13 @@ main.wide { max-width: none; padding: 0; display: block; }
 .rpages { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 20px 40px; width: max-content; min-width: 100%; box-sizing: border-box; }
 .rpage { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.32); flex: none; }
 .rpage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rpage { overflow: hidden; }
+.rpage > canvas.rpreview { filter: blur(2px); }
+/* ตัวบอกว่ากำลังแสดงผล: ปรากฏหลัง 0.25 วินาที หน้าที่แสดงเร็วจึงไม่กะพริบ */
+.rload { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; display: flex; gap: 8px; align-items: center; padding: 7px 14px; border-radius: 99px; background: color-mix(in srgb, var(--sheet) 90%, transparent); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,.18); font-size: 13px; white-space: nowrap; pointer-events: none; opacity: 0; animation: rload-in .2s .25s forwards; }
+.spin { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes rload-in { to { opacity: 1; } }
 .textLayer { position: absolute; text-align: initial; inset: 0; overflow: hidden; line-height: 1; -webkit-text-size-adjust: none; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 2; }
 .textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
 .textLayer span.markedContent { top: 0; height: 0; }
@@ -221,6 +243,8 @@ main.wide { max-width: none; padding: 0; display: block; }
   .top-in { flex-wrap: wrap; gap: 6px 10px; padding: 6px 12px 0; }
   .tabs { order: 5; width: 100%; height: 40px; }
   .filechip .tag { display: none; }
+  .donate-long { display: none; }
+  .donate-short { display: inline; }
   main { padding-left: 16px; padding-right: 16px; }
   .pg-tools { top: 0; position: static; }
   .pg-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }

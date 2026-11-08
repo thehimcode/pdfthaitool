@@ -21,6 +21,79 @@ function renderTop() {
     t.disabled = !S.bytes || (EDIT_TABS.has(t.dataset.tab) && !canEdit()) || (t.dataset.tab === 'images' && !S.doc) || ((t.dataset.tab === 'export' || t.dataset.tab === 'read') && !S.pj);
   }
 }
+/* ================= บริจาคทุนการศึกษา (ปุ่มมุมขวาบน) ================= */
+// ตั้งค่าช่องทางบริจาคตรงนี้ ช่องที่เว้นว่างจะไม่แสดง
+const DONATE = {
+  purpose: 'บริจาคโดยตรงเข้าบัญชีมูลนิธิสร้างสุขมุสลิมไทย เพื่อเป็นทุนการศึกษา',
+  promptpay: '',  // เบอร์มือถือ 10 หลัก หรือเลขประจำตัวประชาชน/ผู้เสียภาษี 13 หลัก → สร้าง QR พร้อมเพย์ให้อัตโนมัติ
+  name: 'มูลนิธิสร้างสุขมุสลิมไทย (ทุนการศึกษา)',  // ชื่อบัญชี
+  bank: 'ธนาคารอิสลามแห่งประเทศไทย',
+  account: '5871249477',  // เลขบัญชี
+  link: '',       // ลิงก์หน้าบริจาคภายนอก (ถ้ามี)
+  note: 'ต้องการใบเสร็จ ติดต่อมูลนิธิ โทร 02-136-1499',  // หมายเหตุท้ายหน้าต่าง
+};
+/** สร้างข้อความ QR พร้อมเพย์แบบไม่ระบุจำนวนเงิน (มาตรฐาน EMVCo ของ ธปท.) */
+function promptPayPayload(id) {
+  const t = (k, v) => k + String(v.length).padStart(2, '0') + v;
+  const d = String(id).replace(/\D/g, '');
+  let acc;
+  if (d.length === 10 && d[0] === '0') acc = t('01', '0066' + d.slice(1));   // เบอร์มือถือ
+  else if (d.length === 13) acc = t('02', d);                                  // เลขบัตรประชาชน/ผู้เสียภาษี
+  else if (d.length === 15) acc = t('03', d);                                  // e-Wallet
+  else return null;
+  const s = t('00', '01') + t('01', '11') + t('29', t('00', 'A000000677010111') + acc) + t('53', '764') + t('58', 'TH') + '6304';
+  let crc = 0xFFFF;                                                            // CRC16-CCITT (0x1021)
+  for (let i = 0; i < s.length; i++) {
+    crc ^= s.charCodeAt(i) << 8;
+    for (let k = 0; k < 8; k++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xFFFF;
+  }
+  return s + crc.toString(16).toUpperCase().padStart(4, '0');
+}
+let qrLibPromise = null;
+/** โหลดไลบรารีสร้าง QR เฉพาะตอนเปิดหน้าต่างบริจาค (ไม่กระทบการโหลดโปรแกรม) */
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  if (!qrLibPromise) qrLibPromise = new Promise((ok, bad) => {
+    const sc = h('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js' });
+    sc.onload = () => ok(window.qrcode); sc.onerror = () => { qrLibPromise = null; bad(new Error('โหลดตัวสร้าง QR ไม่ได้')); };
+    document.head.append(sc);
+  });
+  return qrLibPromise;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('คัดลอกแล้ว: ' + text); }
+  catch { toast('คัดลอกไม่ได้ กรุณาจดด้วยตนเอง: ' + text, 6000); }
+}
+async function showDonate() {
+  const D = DONATE, pp = D.promptpay && promptPayPayload(D.promptpay);
+  const items = [
+    D.promptpay && ['พร้อมเพย์', D.promptpay],
+    D.account && [[D.bank, 'เลขบัญชี'].filter(Boolean).join(' · '), D.account],
+  ].filter(Boolean);
+  const qrBox = pp ? h('div', { class: 'donate-qr', 'aria-label': 'QR พร้อมเพย์' }, h('small', { class: 'muted' }, 'กำลังสร้าง QR…')) : null;
+  const configured = items.length || D.link;
+  const body = h('div', { style: 'display:grid;gap:12px' },
+    h('p', { style: 'margin:0' }, 'โปรแกรมนี้เปิดให้ใช้ฟรี ทำงานในเครื่องของคุณทั้งหมดจึงไม่มีค่าเซิร์ฟเวอร์ หากเป็นประโยชน์และอยากร่วมสนับสนุน สามารถบริจาคได้ตามความสมัครใจ'),
+    D.purpose ? h('div', { class: 'note' }, D.purpose) : null,
+    qrBox,
+    pp ? h('small', { class: 'muted', style: 'text-align:center' }, 'สแกนด้วยแอปธนาคารใดก็ได้ แล้วใส่จำนวนเงินเอง') : null,
+    items.length ? h('dl', { class: 'donate-list' }, items.map(([k, v]) => h('div', null,
+      h('div', null, h('dt', null, k), h('dd', null, v)),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => copyText(v.replace(/[\s-]/g, '')) }, 'คัดลอก')))) : null,
+    D.name ? h('p', { style: 'margin:0' }, h('span', { class: 'muted' }, 'ชื่อบัญชี: '), h('b', null, D.name)) : null,
+    D.link ? h('a', { class: 'btn', href: D.link, target: '_blank', rel: 'noopener' }, 'ไปหน้าบริจาค ↗') : null,
+    D.note ? h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, D.note) : null,
+    configured ? null : h('div', { class: 'note' }, 'ยังไม่ได้ตั้งค่าช่องทางบริจาค'),
+    h('small', { class: 'muted' }, 'การบริจาคไม่มีผลต่อการใช้งาน ทุกฟีเจอร์ใช้ได้ฟรีเหมือนเดิม ขอบคุณที่ใช้งานครับ'));
+  const shown = modal('♥ บริจาคทุนการศึกษา', body, [{ label: 'ปิด', value: null, primary: true }]);
+  if (qrBox) {
+    try {
+      const qrcode = await loadQrLib(); const qr = qrcode(0, 'M'); qr.addData(pp); qr.make();
+      qrBox.textContent = ''; qrBox.append(h('img', { src: qr.createDataURL(8, 0), alt: 'QR พร้อมเพย์ ' + D.promptpay }));
+    } catch (e) { qrBox.textContent = ''; qrBox.append(h('small', { class: 'muted' }, 'แสดง QR ไม่ได้ (ไม่มีอินเทอร์เน็ต) ใช้หมายเลขพร้อมเพย์ด้านล่างแทน')); }
+  }
+  await shown;
+}
 async function renderAll() {
   renderTop();
   const main = $('#main'); main.textContent = '';
@@ -38,7 +111,8 @@ function viewEmpty() {
   const drop = h('div', { class: 'drop', id: 'drop' },
     h('h2', null, 'ลากไฟล์ PDF หรือรูปภาพมาวางตรงนี้'),
     h('p', { class: 'muted' }, 'PDF · JPG · PNG · TIFF (หลายหน้าได้) · WebP · GIF · BMP · AI — ลากหลายภาพพร้อมกันเพื่อรวมเป็น PDF เล่มเดียว'),
-    h('p', { class: 'muted' }, 'ไฟล์ถูกประมวลผลในเครื่องของคุณทั้งหมด ไม่มีการอัปโหลด ต้นฉบับไม่ถูกแก้ไข'),
+    h('p', { class: 'muted' }, 'ไฟล์ถูกประมวลผลในเครื่องของคุณทั้งหมด ไม่มีการอัปโหลด ต้นฉบับไม่ถูกแก้ไข',
+      h('br'), 'ต้องต่ออินเทอร์เน็ตเพื่อโหลดตัวโปรแกรม แต่ไฟล์ของคุณไม่ถูกส่งออกไปไหน'),
     h('div', { class: 'row', style: 'justify-content:center' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => $('#fileInput').click() }, 'เลือกไฟล์ PDF หรือภาพ'),
       h('button', { class: 'btn', type: 'button', onclick: openSample }, 'ลองด้วยไฟล์ตัวอย่าง')));
@@ -52,8 +126,41 @@ function viewEmpty() {
     ['ขาวดำ', 'แปลงเป็นเทาแบบซ้อนชั้น (ไม่แตะเนื้อหาเลย) หรือแปลงข้อมูลสีจริงเป็น DeviceGray'],
     ['บันทึกหน้าเป็นภาพ', 'PNG / JPG / WebP ที่ความละเอียดตามต้นฉบับ คลิกขวาที่หน้าในโหมดอ่าน หรือเลือกหลายหน้าในจัดการหน้า']
   ];
+  const fb = feedbackHref();
   return h('div', { style: 'display:grid;gap:16px' }, drop,
-    h('div', { class: 'features' }, F.map(([k, d]) => h('div', { class: 'feature' }, h('span', { class: 'k' }, k), h('span', null, d)))));
+    h('div', { class: 'features' }, F.map(([k, d]) => h('div', { class: 'feature' }, h('span', { class: 'k' }, k), h('span', null, d)))),
+    h('footer', { class: 'home-foot' },
+      fb ? h('a', { href: fb, target: '_blank', rel: 'noopener' }, 'แจ้งปัญหา / ข้อเสนอแนะ') : null,
+      h('button', { class: 'linkbtn', type: 'button', onclick: showCredits }, 'เครดิตและสัญญาอนุญาต'),
+      h('button', { class: 'linkbtn', type: 'button', onclick: showDonate }, '♥ บริจาคทุนการศึกษา')));
+}
+
+/* ---------- ช่องทางแจ้งปัญหา และเครดิต ---------- */
+// ตั้งค่าช่องทางแจ้งปัญหา: ใส่ url (เช่น Google Form) หรือ email อย่างใดอย่างหนึ่ง เว้นว่างทั้งคู่ = ไม่แสดงลิงก์
+const FEEDBACK = { url: '', email: 'p.dolroheem@gmail.com' };
+function feedbackHref() {
+  if (FEEDBACK.url) return FEEDBACK.url;
+  if (FEEDBACK.email) return `mailto:${FEEDBACK.email}?subject=${encodeURIComponent('แจ้งปัญหา เครื่องมือ PDF ไทย')}`;
+  return '';
+}
+const CREDITS = [
+  ['pdf.js', 'Mozilla Foundation', 'Apache License 2.0', 'แสดงผล PDF ค้นหาข้อความ แปลงหน้าเป็นภาพ', 'https://github.com/mozilla/pdf.js'],
+  ['pdf-lib', 'Andrew Dillon', 'MIT', 'อ่านและแก้ไขโครงสร้าง PDF', 'https://github.com/Hopding/pdf-lib'],
+  ['fflate', 'Arjun Barrett', 'MIT', 'สร้าง ZIP และถอดข้อมูลบีบอัด', 'https://github.com/101arrowz/fflate'],
+  ['UTIF.js', 'Photopea (Ivan Kuckir)', 'MIT', 'อ่านไฟล์ TIFF', 'https://github.com/photopea/UTIF.js'],
+  ['ตัวเข้ารหัส JPEG จาก jpeg-js (ดัดแปลง)', '© 2008 Adobe Systems Incorporated; พอร์ตเป็น JavaScript โดย Andreas Ritter', 'BSD-3-Clause', 'เข้ารหัส JPEG เทา ใช้ในการแปลงขาวดำ', 'https://github.com/jpeg-js/jpeg-js'],
+  ['qrcode-generator', 'Kazuhiko Arase', 'MIT', 'สร้าง QR พร้อมเพย์ในหน้าต่างบริจาค', 'https://github.com/kazuhikoarase/qrcode-generator'],
+  ['IBM Plex Sans Thai, IBM Plex Mono, Chakra Petch', 'IBM; Cadson Demak', 'SIL Open Font License 1.1', 'ฟอนต์ของหน้าโปรแกรม (Google Fonts)', 'https://fonts.google.com'],
+];
+function showCredits() {
+  const body = h('div', { style: 'display:grid;gap:10px' },
+    h('p', { style: 'margin:0' }, 'โปรแกรมนี้สร้างขึ้นด้วยซอฟต์แวร์โอเพนซอร์สต่อไปนี้ ขอขอบคุณผู้พัฒนาทุกท่าน'),
+    h('div', { class: 'tbl-wrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['ซอฟต์แวร์', 'ผู้พัฒนา', 'สัญญาอนุญาต', 'ใช้ทำ'].map(t => h('th', null, t)))),
+      h('tbody', null, CREDITS.map(([n, by, lic, use, url]) => h('tr', null,
+        h('td', null, h('a', { href: url, target: '_blank', rel: 'noopener' }, n)), h('td', null, by), h('td', null, lic), h('td', null, use)))))),
+    h('small', { class: 'muted' }, 'ข้อความสัญญาอนุญาตฉบับเต็มอยู่ในหน้าโครงการของแต่ละซอฟต์แวร์ และในส่วนหัวของไฟล์ js/vendor/gray-jpeg-encoder.js'));
+  return modal('เครดิตและสัญญาอนุญาต', body, [{ label: 'ปิด', value: null, primary: true }]);
 }
 
 /* ---------- แท็บ: ข้อมูลไฟล์ ---------- */

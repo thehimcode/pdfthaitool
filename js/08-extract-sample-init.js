@@ -228,17 +228,19 @@ async function openSample() {
   p3.drawText('US Letter page. The image above is 400 px wide placed at ~7 in (about 57 dpi).', { x: 56, y: 330, size: 11, font });
   const bytes = await doc.save();
   busy.off();
-  S.name = 'ตัวอย่าง-เอกสาร.pdf'; S.base = 'ตัวอย่าง-เอกสาร'; S.origBytes = bytes; S.history = []; S.tags = []; resetReader();
+  S.name = 'ตัวอย่าง-เอกสาร.pdf'; S.base = 'ตัวอย่าง-เอกสาร'; S.origBytes = S.savedBytes = bytes; S.history = []; S.tags = []; resetReader();
   await loadWorking(bytes);
 }
 
 /* ================= เริ่มต้น ================= */
 function init() {
   $('#btnOpen').addEventListener('click', () => $('#fileInput').click());
+  $('#btnDonate').addEventListener('click', showDonate);
   $('#fileInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(fs); });
   $('#fileInsert').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) insertFromFiles(fs); });
   $('#btnUndo').addEventListener('click', undo);
   $('#btnSave').addEventListener('click', savePDF);
+  $('#btnClose').addEventListener('click', closeFile);
   $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t || t.disabled) return; if (S.tab === 'pages' && planDirty && t.dataset.tab !== 'pages') toast('การจัดหน้ายังไม่ได้กด “นำไปใช้” กลับมาที่แท็บจัดการหน้าได้'); S.tab = t.dataset.tab; renderAll(); });
   let depth = 0;
   window.addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { depth++; const d = $('#drop'); d && d.classList.add('over'); } });
@@ -250,7 +252,7 @@ function init() {
     if (!fs.length) { toast('รองรับ PDF, AI, JPG, PNG, TIFF, WebP, GIF และ BMP'); return; }
     if (S.bytes && S.tab === 'pages' && canEdit()) insertFromFiles(fs); else openFiles(fs);
   });
-  window.addEventListener('beforeunload', e => { if (S.history.length) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
   // ความสูงแถบบน สำหรับให้หน้าอ่านเต็มพื้นที่ที่เหลือ
   const setHdr = () => document.documentElement.style.setProperty('--hdr', $('.top').offsetHeight + 'px');
   setHdr();

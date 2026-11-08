@@ -141,7 +141,7 @@ function sizeLabel(wpt, hpt) {
 }
 
 /* ---------- pdf-lib helpers ---------- */
-const S = { name: '', base: '', bytes: null, origBytes: null, doc: null, pj: null, history: [], tags: [], analysis: null, libError: null, encrypted: false, tab: 'read', version: 0 };
+const S = { name: '', base: '', bytes: null, origBytes: null, savedBytes: null, doc: null, pj: null, history: [], tags: [], analysis: null, libError: null, encrypted: false, tab: 'read', version: 0 };
 const ctx = () => S.doc.context;
 const N = s => PDFName.of(s);
 let CUR = null; // context ของเอกสารที่กำลังแก้ (ถ้าไม่ตั้ง ใช้ของไฟล์ที่เปิดอยู่)

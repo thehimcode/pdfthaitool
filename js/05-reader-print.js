@@ -35,13 +35,18 @@ function layoutReader(keepPos = true) {
   const sc = $('#rscroll'), wrap = $('#rpages'); if (!sc || !wrap) return;
   let rel = 0; const curEl = wrap.children[RV.cur - 1];
   if (keepPos && curEl) rel = (sc.scrollTop - curEl.offsetTop) / Math.max(1, curEl.offsetHeight);
-  cancelRenders(); RV.rendered.clear();
+  cancelRenders();
   RV.scale = computeScale();
   [...wrap.children].forEach((el, i) => {
     const v = visSize(i);
     el.style.width = Math.round(v.w * RV.scale) + 'px'; el.style.height = Math.round(v.h * RV.scale) + 'px';
-    el.textContent = ''; el.dataset.r = '';
+    // ซูม: คงภาพเดิมไว้ (ยืดตามขนาดใหม่) ระหว่างรอภาพคมชัด แทนที่จะปล่อยหน้าว่าง
+    const old = RV.rendered.has(i) && el.querySelector('canvas.final');
+    if (old && old._ver === S.version && old._rot === RV.rot) { el.textContent = ''; old.classList.add('stale'); el.append(old); }
+    else el.textContent = '';
+    el.dataset.r = '';
   });
+  RV.rendered.clear();
   const el2 = wrap.children[RV.cur - 1]; if (el2) sc.scrollTop = el2.offsetTop + rel * el2.offsetHeight - (keepPos ? 0 : 12);
   const zs = $('#rZoom'); if (zs) { zs.value = typeof RV.mode === 'number' ? String(RV.mode) : RV.mode; const o = zs.querySelector('option[value="custom"]'); if (o) { o.textContent = Math.round(RV.scale * 100) + '%'; } }
   if (readerIO) { readerIO.disconnect(); [...wrap.children].forEach(c => readerIO.observe(c)); }
@@ -49,15 +54,23 @@ function layoutReader(keepPos = true) {
 async function renderReaderPage(i) {
   const wrap = $('#rpages'); const el = wrap && wrap.children[i]; if (!el) return;
   const key = `${S.version}:${RV.scale}:${RV.rot}`; if (el.dataset.r === key) return; el.dataset.r = key;
+  // ตัวหมุน “กำลังแสดงผล” (CSS หน่วงเวลาไว้ หน้าที่เร็วจะไม่กะพริบ)
+  if (!el.querySelector('.rload')) el.append(h('div', { class: 'rload', role: 'status' }, h('i', { class: 'spin', 'aria-hidden': 'true' }), h('span', null, 'กำลังแสดงผล…')));
   const pg = await S.pj.getPage(i + 1);
   const vp = pg.getViewport({ scale: RV.scale, rotation: (pg.rotate + RV.rot) % 360 });
+  if (!el.querySelector('canvas')) previewPage(i, el, key, vp);   // ภาพเบลอระหว่างรอ (ไม่รอผล)
   const dpr = window.devicePixelRatio || 1;
   const os = Math.min(dpr, Math.sqrt(16e6 / Math.max(1, vp.width * vp.height)));
   const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width * os); cv.height = Math.floor(vp.height * os);
   const task = pg.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: os !== 1 ? [os, 0, 0, os, 0, 0] : null });
   RV.tasks.set(i, task);
-  try { await task.promise; } catch { if (el.dataset.r === key) el.dataset.r = ''; return; } finally { RV.tasks.delete(i); }
+  try { await task.promise; }
+  catch (e) {
+    if (el.dataset.r === key) { el.dataset.r = ''; if (!e || e.name !== 'RenderingCancelledException') { const l = el.querySelector('.rload'); if (l) l.remove(); } }
+    return;
+  } finally { RV.tasks.delete(i); }
   if (el.dataset.r !== key) return;
+  cv.className = 'final'; cv._ver = S.version; cv._rot = RV.rot;
   el.textContent = ''; el.append(cv);
   // ชั้นข้อความ: เลือก/คัดลอก/ค้นหาข้อความได้
   try {
@@ -76,6 +89,61 @@ async function renderReaderPage(i) {
     const far = [...RV.rendered].sort((a, b) => Math.abs(b - RV.cur + 1) - Math.abs(a - RV.cur + 1)).slice(0, RV.rendered.size - 14);
     for (const f of far) { const e = wrap.children[f]; if (e) { e.textContent = ''; e.dataset.r = ''; } RV.rendered.delete(f); }
   }
+}
+/* ---------- ภาพตัวอย่างเบลอระหว่างรอ (หน้าสแกน / ภาพ JPEG เต็มหน้า) ----------
+   pdf.js 3.x ถอด JPEG ด้วย JavaScript ซึ่งช้ามากกับภาพใหญ่ ส่วนเบราว์เซอร์ถอด JPEG เองได้เร็ว
+   และย่อขณะถอดได้ จึงใช้แสดงภาพหยาบก่อน แล้วแทนด้วยภาพจาก pdf.js เมื่อเสร็จ */
+const PREV = { ver: -1, map: new Map() };
+function previewInfo(i) {
+  if (PREV.ver !== S.version) { PREV.ver = S.version; PREV.map.clear(); }
+  if (PREV.map.has(i)) return PREV.map.get(i);
+  let out = null;
+  try {
+    if (S.doc && !S.encrypted && typeof createImageBitmap === 'function') {
+      const leaf = S.doc.getPage(i).node, res = L(leaf.getInheritableAttribute(N('Resources')));
+      // ตรวจเร็วก่อน: หน้าต้องมีภาพ JPEG อยู่ใน XObject ถึงจะอ่านคำสั่งวาดทั้งหน้า
+      const xd = dget(res, 'XObject');
+      const hasJpeg = xd instanceof PDFDict && xd.entries().some(([, v]) => { const xo = L(v); return xo instanceof PDFRawStream && nameOf(dget(xo, 'Subtype')) === 'Image' && streamFilters(xo).includes('DCTDecode'); });
+      if (hasJpeg) {
+        let best = null;
+        const cx = { ops: 0, inline: 0, shading: 0, color() { }, colorCS() { },
+          onImage(raw, xo, ctm) { const area = Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]); if (!best || area > best.area) best = { xo, ctm: ctm.slice(), area }; } };
+        analyzeStream(pageContentBytes(leaf), res, [1, 0, 0, 1, 0, 0], cx, 0);
+        const s = RV.sizes[i], m = best && imageMeta(best.xo);
+        // ใช้เฉพาะภาพที่กินพื้นที่อย่างน้อยครึ่งหน้า เป็น JPEG ล้วน ไม่มีหน้ากาก/โปร่งใส
+        // Decode กลับค่าสียอมเฉพาะแบบ CMYK [1 0 1 0 1 0 1 0] (JPEG CMYK จาก Photoshop) ซึ่งไปตรวจซ้ำตอนถอดว่ามี Adobe marker
+        const invCMYK = m && Array.isArray(m.decode) && m.decode.length === 8 && m.decode.every((v, k) => v === (k % 2 ? 0 : 1));
+        if (m && s && best.area >= 0.5 * s.w * s.h && m.imgFilter === 'DCTDecode' && streamFilters(best.xo).slice(-1)[0] === 'DCTDecode'
+          && !m.imageMask && !m.smask && !m.mask && (!m.decode || invCMYK) && m.w > 0 && m.h > 0) out = { xo: best.xo, ctm: best.ctm, meta: m, invCMYK };
+      }
+    }
+  } catch { out = null; }
+  PREV.map.set(i, out);
+  return out;
+}
+async function previewPage(i, el, key, vp) {
+  const P = previewInfo(i); if (!P) return;
+  try {
+    const { data } = decodeGeneric(P.xo);
+    // PDF ไม่สนใจ EXIF orientation แต่เบราว์เซอร์รุ่นเก่าอาจหมุนตาม จึงข้ามภาพที่มีค่าหมุนเพื่อไม่ให้ตัวอย่างผิดทิศ
+    const ji = jpegInfo(data);
+    if ((ji.orient || 1) > 1) return;
+    // JPEG CMYK ที่มี Adobe marker เก็บค่าแบบกลับด้าน เบราว์เซอร์รู้และกลับให้เองอยู่แล้ว
+    // จึงได้สีถูกต้อง (โดยประมาณ ไม่ผ่าน ICC) ถ้าไม่มี marker ให้รอภาพจาก pdf.js แทน
+    if (P.invCMYK && !(ji.comps === 4 && ji.adobe)) return;
+    // ขนาดที่ถอด: ครึ่งหนึ่งของขนาดที่แสดงบนจอ (ตัวถอด JPEG ย่อขณะถอดได้ จึงเร็วมาก)
+    const disp = Math.hypot(P.ctm[0], P.ctm[1]) * RV.scale;
+    const rw = Math.max(32, Math.min(P.meta.w, Math.ceil(disp / 2))), rh = Math.max(32, Math.round(P.meta.h * rw / P.meta.w));
+    const bmp = await createImageBitmap(new Blob([data], { type: 'image/jpeg' }), { resizeWidth: rw, resizeHeight: rh, resizeQuality: 'low', imageOrientation: 'none' });
+    if (el.dataset.r !== key || el.querySelector('canvas')) { bmp.close(); return; }
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(vp.width)); cv.height = Math.max(1, Math.round(vp.height));
+    const g = cv.getContext('2d');
+    g.setTransform(...vp.transform); g.transform(...P.ctm);
+    g.transform(1, 0, 0, -1, 0, 1);              // พื้นที่ภาพของ PDF: แถวแรกอยู่ด้านบน (y = 1)
+    g.drawImage(bmp, 0, 0, 1, 1); bmp.close();
+    cv.className = 'rpreview';
+    el.prepend(cv);
+  } catch { /* ถอดไม่ได้ก็รอภาพจาก pdf.js ตามปกติ */ }
 }
 function updateCur() {
   const sc = $('#rscroll'), wrap = $('#rpages'); if (!sc || !wrap) return;
