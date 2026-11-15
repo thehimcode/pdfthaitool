@@ -23,6 +23,10 @@ js/04-compress-gray.js     บีบอัด (ภาพ, รวมสตรี�
 js/05-reader-print.js      หน้าจออ่าน (เลื่อนต่อเนื่อง, ซูม, ค้นหาไทย, สารบัญ, เต็มจอ), การพิมพ์ (เวกเตอร์/ภาพ)
 js/06-export-images.js     บันทึกหน้าเป็นภาพ (dpi ตามต้นฉบับ), เมนูคลิกขวาในหน้าจออ่าน
 js/07-image-import.js      เปิด/แทรก JPG PNG TIFF WebP GIF BMP เป็นหน้า PDF (JPEG ฝังไฟล์เดิม, CMYK, ICC, EXIF orientation)
+js/07b-impose.js           แท็บจัดหน้าพิมพ์ (imposition): เรียงหน้า/ทำซ้ำเต็มแผ่น, หน้า-หลัง, เส้นตัด, ระยะตัดตก
+                           ฝังหน้าเดิมเป็น Form XObject (embedPages) ขนาดจริง 100% ไม่แปลงเป็นภาพ
+                           เพิ่มระยะตัดตกให้หน้าที่ไม่ได้เผื่อมา (สะท้อนขอบ/ขยายงาน) ทั้งตอนจัดหน้าและบันทึกไฟล์ส่งร้าน (TrimBox/BleedBox)
+                           pdf-lib ไม่คัดลอก /Group ของหน้าตอนฝัง → copyGroups() ใส่กลับเอง (ไม่งั้นภาพไล่จางใสพิมพ์เพี้ยนบางเครื่อง)
 js/08-extract-sample-init.js  แท็บดึงรูปภาพ, ฟังก์ชัน setDPI/crc32, ไฟล์ตัวอย่าง, init() (ต้องโหลดเป็นไฟล์สุดท้าย)
 tools/build-single.mjs     รวมเป็นไฟล์เดียว → dist/pdf-thai-tool.html
 ```

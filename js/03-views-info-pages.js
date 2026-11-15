@@ -1,6 +1,6 @@
 /* ================= มุมมอง ================= */
-const TABS = ['read', 'info', 'pages', 'compress', 'gray', 'images'];
-const EDIT_TABS = new Set(['pages', 'compress', 'gray']);
+const TABS = ['read', 'info', 'pages', 'compress', 'gray', 'images', 'impose'];
+const EDIT_TABS = new Set(['pages', 'compress', 'gray', 'impose']);
 function renderTop() {
   const fc = $('#filechip'); fc.textContent = '';
   document.body.classList.toggle('nofile', !S.bytes);
@@ -103,7 +103,7 @@ async function renderAll() {
   if (S.tab !== 'read' && readerIO) { readerIO.disconnect(); cancelRenders(); }
   const v = S.version, tab = S.tab;
   try {
-    const el = await ({ read: viewRead, info: viewInfo, pages: viewPages, compress: viewCompress, gray: viewGray, images: viewImages })[tab]();
+    const el = await ({ read: viewRead, info: viewInfo, pages: viewPages, compress: viewCompress, gray: viewGray, images: viewImages, impose: viewImpose })[tab]();
     if (v === S.version && tab === S.tab) { main.textContent = ''; main.append(el); }
   } catch (e) { console.error(e); busy.off(); main.textContent = ''; main.append(h('div', { class: 'note bad' }, 'เกิดข้อผิดพลาด: ' + (e.message || e))); }
 }

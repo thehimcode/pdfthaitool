@@ -110,6 +110,24 @@ input[type="range"] { accent-color: var(--accent); }
 .drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
 .feature { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 4px; }
+/* ---------- จัดหน้าพิมพ์ ---------- */
+.im-prev { display: grid; gap: 10px; }
+.im-sum { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; }
+.im-sum b { font-size: 17px; }
+.im-figs { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.im-fig { margin: 0; display: grid; justify-items: center; gap: 4px; }
+.im-fig figcaption { font-size: 12.5px; color: var(--muted); }
+.im-fig svg { display: block; overflow: visible; }
+.im-sheet { fill: #fff; stroke: var(--line); }
+.im-margin { fill: none; stroke: #b8c4ca; stroke-dasharray: 2 2; stroke-width: .6; }
+.im-cell { fill: var(--accent-soft); stroke: var(--accent); stroke-width: .8; }
+.im-cell.back { fill: #f3e8d9; stroke: #b07a2a; }
+.im-arrow { fill: var(--accent); opacity: .75; }
+.im-num { fill: #1d2a30; text-anchor: middle; font-family: var(--f-mono); }
+.im-mark { stroke: #1d2a30; stroke-width: .6; fill: none; }
+.im-bleed { fill: #e9a84c; opacity: .35; }
+.im-bleed.synth { fill: #d9822b; opacity: .5; }
+.im-bleedbox { border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; display: grid; gap: 10px; }
 .home-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; padding: 6px 0 12px; font-size: 13.5px; }
 .home-foot a, .linkbtn { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .home-foot a:hover, .linkbtn:hover { color: var(--accent); }
