@@ -233,6 +233,12 @@ async function openSample() {
 }
 
 /* ================= เริ่มต้น ================= */
+function selectTab(t) {
+  if (!t || t.disabled) return;
+  if (S.tab === 'pages' && planDirty && t.dataset.tab !== 'pages') toast('การจัดหน้ายังไม่ได้กด “นำไปใช้” กลับมาที่แท็บจัดการหน้าได้');
+  S.tab = t.dataset.tab;
+  renderAll();
+}
 function init() {
   $('#btnOpen').addEventListener('click', () => $('#fileInput').click());
   $('#btnDonate').addEventListener('click', showDonate);
@@ -241,7 +247,19 @@ function init() {
   $('#btnUndo').addEventListener('click', undo);
   $('#btnSave').addEventListener('click', savePDF);
   $('#btnClose').addEventListener('click', closeFile);
-  $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t || t.disabled) return; if (S.tab === 'pages' && planDirty && t.dataset.tab !== 'pages') toast('การจัดหน้ายังไม่ได้กด “นำไปใช้” กลับมาที่แท็บจัดการหน้าได้'); S.tab = t.dataset.tab; renderAll(); });
+  $('#tabs').addEventListener('click', e => selectTab(e.target.closest('.tab')));
+  $('#tabs').addEventListener('keydown', e => {
+    const current = e.target.closest('.tab');
+    if (!current || current.disabled) return;
+    const tabs = $$('.tab:not(:disabled)', $('#tabs'));
+    const i = tabs.indexOf(current);
+    let next;
+    if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+    else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+    else if (e.key === 'Home') next = tabs[0];
+    else if (e.key === 'End') next = tabs[tabs.length - 1];
+    if (next) { e.preventDefault(); next.focus(); selectTab(next); }
+  });
   let depth = 0;
   window.addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { depth++; const d = $('#drop'); d && d.classList.add('over'); } });
   window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) { const d = $('#drop'); d && d.classList.remove('over'); } });

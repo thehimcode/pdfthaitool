@@ -17,9 +17,12 @@ function renderTop() {
   $('#btnSave').disabled = !S.bytes;
   requestAnimationFrame(() => document.documentElement.style.setProperty('--hdr', $('.top').offsetHeight + 'px'));
   for (const t of $$('.tab')) {
-    t.setAttribute('aria-selected', String(t.dataset.tab === S.tab));
+    const selected = t.dataset.tab === S.tab;
+    t.setAttribute('aria-selected', String(selected));
+    t.tabIndex = selected ? 0 : -1;
     t.disabled = !S.bytes || (EDIT_TABS.has(t.dataset.tab) && !canEdit()) || (t.dataset.tab === 'images' && !S.doc) || ((t.dataset.tab === 'export' || t.dataset.tab === 'read') && !S.pj);
   }
+  $('#main').setAttribute('aria-labelledby', `tab-${S.tab}`);
 }
 /* ================= บริจาคทุนการศึกษา (ปุ่มมุมขวาบน) ================= */
 // ตั้งค่าช่องทางบริจาคตรงนี้ ช่องที่เว้นว่างจะไม่แสดง

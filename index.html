@@ -14,14 +14,14 @@
   <div class="top-in">
     <div class="brand" title="เครื่องมือ PDF ไทย"><div class="brand-mark" aria-hidden="true">PDF</div><h1 id="brandName">เครื่องมือ PDF ไทย</h1></div>
     <nav class="tabs" role="tablist" id="tabs">
-      <button class="tab tab-read" role="tab" data-tab="read" aria-selected="true" type="button">อ่าน</button>
+      <button class="tab tab-read" id="tab-read" role="tab" data-tab="read" aria-controls="main" aria-selected="true" tabindex="0" type="button">อ่าน</button>
       <span class="tabs-label" aria-hidden="true">เครื่องมือ</span>
-      <button class="tab" role="tab" data-tab="info" type="button">ข้อมูลไฟล์</button>
-      <button class="tab" role="tab" data-tab="pages" type="button">จัดการหน้า</button>
-      <button class="tab" role="tab" data-tab="compress" type="button">บีบอัด</button>
-      <button class="tab" role="tab" data-tab="gray" type="button">ขาวดำ</button>
-      <button class="tab" role="tab" data-tab="images" type="button">ดึงรูปภาพ</button>
-      <button class="tab" role="tab" data-tab="impose" type="button">จัดหน้าพิมพ์</button>
+      <button class="tab" id="tab-info" role="tab" data-tab="info" aria-controls="main" aria-selected="false" tabindex="-1" type="button">ข้อมูลไฟล์</button>
+      <button class="tab" id="tab-pages" role="tab" data-tab="pages" aria-controls="main" aria-selected="false" tabindex="-1" type="button">จัดการหน้า</button>
+      <button class="tab" id="tab-compress" role="tab" data-tab="compress" aria-controls="main" aria-selected="false" tabindex="-1" type="button">บีบอัด</button>
+      <button class="tab" id="tab-gray" role="tab" data-tab="gray" aria-controls="main" aria-selected="false" tabindex="-1" type="button">ขาวดำ</button>
+      <button class="tab" id="tab-images" role="tab" data-tab="images" aria-controls="main" aria-selected="false" tabindex="-1" type="button">ดึงรูปภาพ</button>
+      <button class="tab" id="tab-impose" role="tab" data-tab="impose" aria-controls="main" aria-selected="false" tabindex="-1" type="button">จัดหน้าพิมพ์</button>
     </nav>
     <div class="filechip" id="filechip"></div>
     <div class="top-actions">
@@ -35,7 +35,7 @@
 </header>
 <input type="file" id="fileInput" accept="application/pdf,.pdf,.ai,image/jpeg,image/png,image/tiff,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.tif,.tiff,.webp,.gif,.bmp" multiple hidden>
 <input type="file" id="fileInsert" accept="application/pdf,.pdf,.ai,image/jpeg,image/png,image/tiff,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.tif,.tiff,.webp,.gif,.bmp" multiple hidden>
-<main id="main"></main>
+<main id="main" aria-labelledby="tab-read" tabindex="0"></main>
 <div class="busy" id="busy" role="status" aria-live="polite"><div class="busy-box"><b id="busyMsg">กำลังทำงาน…</b><div class="bar"><div id="busyBar"></div></div><small class="muted" id="busySub"></small></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
