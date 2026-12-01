@@ -2,11 +2,18 @@
 const LOAD_OPTS = { updateMetadata: false, ignoreEncryption: true, throwOnInvalidObject: false };
 const isPDF = b => { const s = latin(b, 0, Math.min(1024, b.length)); return s.includes('%PDF-'); };
 async function openFile(file) {
-  const buf = new Uint8Array(await file.arrayBuffer());
-  if (!isPDF(buf)) { toast(/\.ai$/i.test(file.name) ? 'ไฟล์ AI นี้ไม่ได้บันทึกแบบ PDF Compatible เปิดใน Illustrator แล้วบันทึกใหม่โดยติ๊ก “Create PDF Compatible File”' : 'ไฟล์นี้ไม่ใช่ PDF หรือภาพที่รองรับ', 7000); return; }
-  S.name = file.name.replace(/\.ai$/i, '.pdf'); S.base = file.name.replace(/\.(pdf|ai)$/i, '') || 'เอกสาร';
-  S.origBytes = S.savedBytes = buf; S.history = []; S.tags = []; resetReader();
-  await loadWorking(buf);
+  let buf;
+  try { buf = new Uint8Array(await file.arrayBuffer()); }
+  catch (e) { toast('อ่านไฟล์ไม่ได้: ' + (e.message || e), 7000); return false; }
+  if (!isPDF(buf)) { toast(/\.ai$/i.test(file.name) ? 'ไฟล์ AI นี้ไม่ได้บันทึกแบบ PDF Compatible เปิดใน Illustrator แล้วบันทึกใหม่โดยติ๊ก “Create PDF Compatible File”' : 'ไฟล์นี้ไม่ใช่ PDF หรือภาพที่รองรับ', 7000); return false; }
+  try {
+    return await loadWorking(buf, {
+      name: file.name.replace(/\.ai$/i, '.pdf'),
+      base: file.name.replace(/\.(pdf|ai)$/i, '') || 'เอกสาร',
+      origBytes: buf,
+      savedBytes: buf
+    });
+  } catch (e) { busy.off(); toast('เปิดไฟล์ไม่ได้: ' + (e.message || e), 7000); return false; }
 }
 function askPassword(reason) {
   const inp = h('input', { type: 'password', id: 'pw', autocomplete: 'off' });
@@ -22,26 +29,74 @@ async function openPdfjs(bytes) {
   task.onPassword = (cb, reason) => { askPassword(reason).then(pw => { if (pw == null) task.destroy(); else cb(pw); }); };
   return task.promise;
 }
-async function loadWorking(bytes) {
-  busy.on('กำลังเปิดไฟล์', S.name);
-  S.bytes = bytes; S.analysis = null; S.libError = null; iccCache.clear(); thumbCache.clear(); S.version++;
-  try { S.doc = await PDFDocument.load(bytes, LOAD_OPTS); S.encrypted = S.doc.isEncrypted; }
-  catch (e) { S.doc = null; S.libError = e.message || String(e); S.encrypted = false; }
-  if (S.pj) { try { await S.pj.destroy(); } catch { } S.pj = null; }
-  try { S.pj = await openPdfjs(bytes); } catch (e) { S.pj = null; if (!S.doc) { busy.off(); toast('เปิดไฟล์ไม่ได้: ' + (e.message || e)); return; } }
+async function prepareWorking(bytes) {
+  let doc = null, libError = null, encrypted = false;
+  try { doc = await PDFDocument.load(bytes, LOAD_OPTS); encrypted = doc.isEncrypted; }
+  catch (e) { libError = e.message || String(e); }
+  let pj = null;
+  try { pj = await openPdfjs(bytes); }
+  catch (e) { if (!doc) throw e; }
+  if (!doc && !pj) throw new Error(libError || 'อ่านไฟล์ PDF ไม่ได้');
+  return { doc, pj, libError, encrypted };
+}
+async function loadWorking(bytes, replacement) {
+  busy.on('กำลังเปิดไฟล์', replacement ? replacement.name : S.name);
+  let next;
+  try { next = await prepareWorking(bytes); }
+  catch (e) { busy.off(); throw e; }
+  busy.off();
+  if (replacement) {
+    let proceed;
+    try { proceed = await confirmPendingChanges('เปิดไฟล์อื่น'); }
+    catch (e) {
+      if (next.pj) { try { await next.pj.destroy(); } catch { } }
+      throw e;
+    }
+    if (!proceed) {
+      if (next.pj) { try { await next.pj.destroy(); } catch { } }
+      return false;
+    }
+  }
+  busy.on('กำลังเปิดไฟล์', replacement ? replacement.name : S.name);
+  const previousPjs = new Set([S.pj, ...SOURCES.map(s => s.pj)].filter(pj => pj && pj !== next.pj));
+  for (const pj of previousPjs) { try { await pj.destroy(); } catch { } }
+  if (replacement) {
+    Object.assign(S, {
+      name: replacement.name, base: replacement.base, origBytes: replacement.origBytes,
+      savedBytes: replacement.savedBytes, history: [], tags: []
+    });
+    resetReader();
+  }
+  Object.assign(S, {
+    bytes, doc: next.doc, pj: next.pj, analysis: null,
+    libError: next.libError, encrypted: next.encrypted
+  });
+  S.version++;
+  iccCache.clear(); thumbCache.clear();
   busy.off();
   resetPlan();
   renderAll();
+  return true;
 }
 async function commit(bytes, tag) {
-  S.history.push({ bytes: S.bytes, tags: S.tags.slice() });
+  const history = S.history.slice();
+  const previous = { bytes: S.bytes, tags: S.tags.slice() };
+  S.history.push(previous);
   if (S.history.length > 8) S.history.shift();
   if (tag && !S.tags.includes(tag)) S.tags.push(tag);
-  await loadWorking(bytes);
+  try { await loadWorking(bytes); }
+  catch (e) {
+    S.history = history;
+    S.tags = previous.tags;
+    throw e;
+  }
 }
 async function undo() {
   const prev = S.history.pop(); if (!prev) return;
-  S.tags = prev.tags; await loadWorking(prev.bytes); toast('ย้อนกลับแล้ว');
+  const tags = S.tags;
+  S.tags = prev.tags;
+  try { await loadWorking(prev.bytes); toast('ย้อนกลับแล้ว'); }
+  catch (e) { S.tags = tags; S.history.push(prev); throw e; }
 }
 const outName = () => `${S.base}${S.tags.length ? '_' + S.tags.join('_') : ''}.pdf`;
 async function savePDF() {
@@ -52,16 +107,27 @@ async function savePDF() {
 }
 /** มีงานที่ยังไม่ได้บันทึกหรือไม่ (ไฟล์ที่สร้างจากภาพนับว่ายังไม่บันทึกจนกว่าจะกดบันทึก) */
 const isDirty = () => !!S.bytes && S.bytes !== S.savedBytes;
+async function confirmPendingChanges(nextAction) {
+  if (!S.bytes || (!isDirty() && !planDirty)) return true;
+  const fileDirty = isDirty(), pendingPlan = planDirty;
+  const reasons = [];
+  if (fileDirty) reasons.push(S.history.length ? 'ไฟล์นี้มีการแก้ไขที่ยังไม่ได้บันทึก' : 'PDF ที่สร้างจากภาพนี้ยังไม่ได้บันทึก');
+  if (pendingPlan) reasons.push('การจัดหน้ายังไม่ได้กด “นำไปใช้”');
+  const actions = [
+    { label: 'ยกเลิก', value: null },
+    fileDirty ? { label: `บันทึก PDF ปัจจุบันแล้ว${nextAction}`, value: 'save', primary: true } : null,
+    { label: `ทิ้งงานที่ยังไม่บันทึกแล้ว${nextAction}`, value: 'discard', primary: !fileDirty }
+  ].filter(Boolean);
+  const choice = await modal(nextAction === 'ปิดไฟล์' ? 'ปิดไฟล์' : 'เปิดไฟล์อื่น',
+    h('p', { style: 'margin:0' }, `${reasons.join(' และ ')} หาก${nextAction}ตอนนี้ งานเหล่านี้จะหายไป${fileDirty && pendingPlan ? ' การบันทึก PDF จะไม่รวมแผนจัดหน้าที่ยังไม่ได้นำไปใช้' : ''}`),
+    actions);
+  if (choice === 'save') return savePDF();
+  return choice === 'discard';
+}
 /** ปิดไฟล์ที่เปิดอยู่ กลับไปหน้าแรก (ถามก่อนถ้ายังไม่ได้บันทึก) */
 async function closeFile() {
   if (!S.bytes) return;
-  if (isDirty() || planDirty) {
-    const why = isDirty() ? (S.history.length ? 'ไฟล์นี้มีการแก้ไขที่ยังไม่ได้บันทึก' : 'PDF ที่สร้างจากภาพนี้ยังไม่ได้บันทึก') : 'การจัดหน้ายังไม่ได้กด “นำไปใช้”';
-    const v = await modal('ปิดไฟล์', h('p', { style: 'margin:0' }, `${why} ถ้าปิดตอนนี้งานจะหายไป`),
-      [{ label: 'ยกเลิก', value: null }, isDirty() ? { label: 'บันทึกก่อนปิด', value: 'save', primary: true } : null, { label: 'ปิดโดยไม่บันทึก', value: 'close', primary: !isDirty() }].filter(Boolean));
-    if (!v) return;
-    if (v === 'save' && !(await savePDF())) return;
-  }
+  if (!(await confirmPendingChanges('ปิดไฟล์'))) return;
   if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch { } }
   if (readerIO) { readerIO.disconnect(); readerIO = null; }
   cancelRenders();

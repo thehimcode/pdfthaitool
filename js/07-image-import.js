@@ -277,12 +277,16 @@ async function openFiles(list) {
   const pdfs = files.filter(f => !isImageFile(f)), imgs = files.filter(isImageFile);
   if (!pdfs.length && imgs.length) {
     const r = await imagesDialog(imgs, 'open'); if (!r) return;
-    S.name = r.name; S.base = r.name.replace(/\.pdf$/i, ''); S.origBytes = r.bytes; S.savedBytes = null; S.history = []; S.tags = []; resetReader();
-    await loadWorking(r.bytes); toast(`สร้าง PDF ${r.pages} หน้าแล้ว กด “บันทึก PDF” เพื่อเก็บไฟล์`, 5000);
+    const opened = await loadWorking(r.bytes, {
+      name: r.name, base: r.name.replace(/\.pdf$/i, ''),
+      origBytes: r.bytes, savedBytes: null
+    });
+    if (opened) toast(`สร้าง PDF ${r.pages} หน้าแล้ว กด “บันทึก PDF” เพื่อเก็บไฟล์`, 5000);
     return;
   }
   if (!pdfs.length) return;
-  await openFile(pdfs[0]);
+  const opened = await openFile(pdfs[0]);
+  if (!opened) return;
   const rest = [...pdfs.slice(1), ...imgs];
   if (rest.length && canEdit()) { S.tab = 'pages'; await renderAll(); await insertFromFiles(rest); }
 }

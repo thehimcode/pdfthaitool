@@ -228,8 +228,10 @@ async function openSample() {
   p3.drawText('US Letter page. The image above is 400 px wide placed at ~7 in (about 57 dpi).', { x: 56, y: 330, size: 11, font });
   const bytes = await doc.save();
   busy.off();
-  S.name = 'ตัวอย่าง-เอกสาร.pdf'; S.base = 'ตัวอย่าง-เอกสาร'; S.origBytes = S.savedBytes = bytes; S.history = []; S.tags = []; resetReader();
-  await loadWorking(bytes);
+  await loadWorking(bytes, {
+    name: 'ตัวอย่าง-เอกสาร.pdf', base: 'ตัวอย่าง-เอกสาร',
+    origBytes: bytes, savedBytes: bytes
+  });
 }
 
 /* ================= เริ่มต้น ================= */
@@ -270,7 +272,7 @@ function init() {
     if (!fs.length) { toast('รองรับ PDF, AI, JPG, PNG, TIFF, WebP, GIF และ BMP'); return; }
     if (S.bytes && S.tab === 'pages' && canEdit()) insertFromFiles(fs); else openFiles(fs);
   });
-  window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (isDirty() || planDirty) { e.preventDefault(); e.returnValue = ''; } });
   // ความสูงแถบบน สำหรับให้หน้าอ่านเต็มพื้นที่ที่เหลือ
   const setHdr = () => document.documentElement.style.setProperty('--hdr', $('.top').offsetHeight + 'px');
   setHdr();
