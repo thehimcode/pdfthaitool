@@ -269,13 +269,23 @@ async function printDialog(startPage) {
   const hint = h('small', { class: 'muted' });
   const pickIdx = () => {
     const w = $('input[name="prWhich"]:checked'); const v = w ? w.value : 'all';
-    return v === 'all' ? parseRange('', n) : v === 'cur' ? [cur - 1] : parseRange(($('#prRange') || {}).value || '', n);
+    if (v === 'all') return parseRange('', n);
+    if (v === 'cur') return [cur - 1];
+    const range = ($('#prRange') || {}).value || '';
+    return range.trim() ? parseRange(range, n) : [];
   };
   const updHint = () => {
     const q = $('#prDpi') && $('#prDpi').value; const idx = pickIdx();
-    if (!idx.length) { hint.textContent = ''; return; }
-    if (q === 'vector') { hint.textContent = 'ส่ง PDF ต้นฉบับให้ระบบพิมพ์ของเบราว์เซอร์โดยตรง ตัวอักษรและเส้นคมตามความละเอียดเครื่องพิมพ์ ภาพเท่าต้นฉบับ'; return; }
-    if (q !== 'orig') { hint.textContent = `ทุกหน้าพิมพ์ที่ ${q} dpi`; return; }
+    if (!idx.length) { hint.textContent = 'กรุณาระบุช่วงหน้าที่ต้องการพิมพ์'; return; }
+    if (q === 'vector') {
+      hint.textContent = allPagesSelected(idx)
+        ? 'ส่ง PDF ต้นฉบับให้ระบบพิมพ์ของเบราว์เซอร์โดยตรง ตัวอักษรและเส้นคมตามความละเอียดเครื่องพิมพ์ ภาพเท่าต้นฉบับ'
+        : canEdit()
+          ? 'สร้าง PDF ที่มีเฉพาะหน้าที่เลือกก่อนส่งให้ระบบพิมพ์ของเบราว์เซอร์'
+          : 'ไฟล์นี้แยกหน้าเวกเตอร์ไม่ได้ จะพิมพ์เฉพาะหน้าที่เลือกเป็นภาพตามความละเอียดต้นฉบับ';
+      return;
+    }
+    if (q !== 'orig') { hint.textContent = `หน้าที่เลือกพิมพ์ที่ ${q} dpi`; return; }
     const imgs = idx.map(i => pageImgDpi(A, i)).filter(Boolean), d = idx.map(i => printDpiOrig(A, i));
     const lo = Math.min(...d), hi = Math.max(...d);
     hint.textContent = (imgs.length ? `ภาพในหน้าที่เลือกมีความละเอียดจริง ${Math.round(Math.min(...imgs))}–${Math.round(Math.max(...imgs))} dpi · ` : 'หน้าที่เลือกไม่มีภาพ (ข้อความ/เวกเตอร์) · ') +
@@ -300,17 +310,41 @@ async function printDialog(startPage) {
   const act = await modal('พิมพ์', body, acts);
   if (!act) return;
   const idx = pickIdx();
-  if (!idx.length) { toast('ช่วงหน้าไม่ถูกต้อง'); return; }
+  if (!idx.length) { toast('กรุณาระบุช่วงหน้าที่ถูกต้อง'); return; }
   const q = $('#prDpi').value;
   if (act === 'pdf') return savePagesPDF(idx);
   if (q === 'vector') return printVector(idx);
   await printPages(idx, q === 'orig' ? (i => printDpiOrig(A, i)) : (() => +q));
 }
+const allPagesSelected = idx => idx.length === S.pj.numPages && idx.every((p, i) => p === i);
+async function selectedPagesPdf(idx) {
+  if (allPagesSelected(idx)) return S.bytes;
+  if (!canEdit()) throw new Error('ไฟล์นี้ล็อกไว้ จึงแยกหน้าที่เลือกเป็น PDF ไม่ได้');
+  const bytes = await buildFromPlan(idx.map(p => ({ src: 0, p, rot: 0, resize: null, blank: null })));
+  const doc = await PDFDocument.load(bytes, LOAD_OPTS);
+  if (doc.getPageCount() !== idx.length) throw new Error('จำนวนหน้าใน PDF ที่สร้างไม่ตรงกับช่วงที่เลือก');
+  return bytes;
+}
 /** พิมพ์แบบเวกเตอร์: โหลด PDF (เฉพาะหน้าที่เลือก) ลง iframe ที่ซ่อนไว้ แล้วสั่งพิมพ์ด้วยตัวอ่าน PDF ของเบราว์เซอร์ */
 async function printVector(idx) {
   let bytes = S.bytes;
+  if (!allPagesSelected(idx)) {
+    if (!canEdit()) {
+      toast('ไฟล์นี้แยกหน้าเวกเตอร์ไม่ได้ จะพิมพ์เฉพาะหน้าที่เลือกเป็นภาพตามความละเอียดต้นฉบับ', 6000);
+      const A = await ensureAnalysis();
+      return printPages(idx, i => printDpiOrig(A, i));
+    }
+    busy.on('กำลังเตรียมแยกหน้าสำหรับพิมพ์');
+    try { bytes = await selectedPagesPdf(idx); }
+    catch (e) {
+      busy.off();
+      toast('แยกหน้าที่เลือกเป็น PDF ไม่สำเร็จ จะพิมพ์เฉพาะหน้าที่เลือกเป็นภาพแทน', 6000);
+      const A = await ensureAnalysis();
+      return printPages(idx, i => printDpiOrig(A, i));
+    }
+    busy.off();
+  }
   busy.on('กำลังเตรียมพิมพ์แบบเวกเตอร์');
-  if (idx.length !== S.pj.numPages && canEdit()) { try { bytes = await buildFromPlan(idx.map(p => ({ src: 0, p, rot: 0, resize: null, blank: null }))); } catch { } }
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const old = $('#vecFrame'); if (old) old.remove();
   const f = h('iframe', { id: 'vecFrame', title: 'พิมพ์', src: url, style: 'position:fixed;left:0;bottom:0;width:10px;height:10px;border:0;visibility:hidden' });
@@ -332,19 +366,20 @@ async function printVector(idx) {
   setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
 }
 async function openNative(idx) {
-  let bytes = S.bytes;
-  if (idx.length !== S.pj.numPages && canEdit()) { busy.on('กำลังเตรียมไฟล์'); try { bytes = await buildFromPlan(idx.map(p => ({ src: 0, p, rot: 0, resize: null, blank: null }))); } catch { } busy.off(); }
+  let bytes;
+  try { bytes = await selectedPagesPdf(idx); }
+  catch (e) { toast('เปิด PDF เฉพาะหน้าที่เลือกไม่ได้: ' + (e.message || e)); return; }
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const w = window.open(url, '_blank');
   if (!w) toast('เบราว์เซอร์บล็อกการเปิดแท็บใหม่ อนุญาตป๊อปอัปแล้วลองอีกครั้ง', 5000);
   setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
 }
 async function savePagesPDF(idx) {
-  if (idx.length === S.pj.numPages) return savePDF();
-  if (!canEdit()) { toast('ไฟล์นี้ล็อกไว้ จึงแยกหน้าไม่ได้ จะบันทึกทั้งไฟล์แทน'); return savePDF(); }
+  if (allPagesSelected(idx)) return savePDF();
+  if (!canEdit()) { toast('ไฟล์นี้ล็อกไว้ จึงบันทึกเฉพาะหน้าที่เลือกเป็น PDF ไม่ได้'); return; }
   busy.on('กำลังสร้าง PDF หน้าที่เลือก');
   try {
-    const bytes = await buildFromPlan(idx.map(p => ({ id: 0, src: 0, p, rot: 0, resize: null, blank: null })));
+    const bytes = await selectedPagesPdf(idx);
     busy.off();
     const label = idx.length <= 6 ? idx.map(x => x + 1).join('-') : idx.length + 'หน้า';
     await saveBlob(`${S.base}_หน้า${label}.pdf`, new Blob([bytes], { type: 'application/pdf' }));
