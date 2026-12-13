@@ -188,6 +188,8 @@ async function viewInfo() {
   const lowImgs = imgs.filter(r => r.uses.length && Math.min(...r.uses.map(u => u.dpi)) < 150);
   if (lowImgs.length) notes.push(h('div', { class: 'note' }, `ภาพความละเอียดต่ำกว่า 150 dpi ${lowImgs.length} ภาพ เหมาะกับดูบนจอ ถ้าจะพิมพ์ควรใช้ภาพ 250–300 dpi`));
   if (notes.length) wrap.append(...notes);
+  // ตรวจก่อนส่งโรงพิมพ์ (js/03b-preflight.js)
+  wrap.append(preflightPanel(A));
 
   // สรุป
   const sizes = new Map(); for (const p of pages) { const k = sizeLabel(p.w, p.h) + '|' + orient(p.w, p.h); sizes.set(k, (sizes.get(k) || 0) + 1); }
