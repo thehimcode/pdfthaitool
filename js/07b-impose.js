@@ -171,8 +171,10 @@ function pieceOps(name, w, hh, e, synth, ext = 0) {
   // สะท้อนขอบ: เส้นตัดอยู่ที่ (e,e) สะท้อนออกไปด้านละ e + u
   return mirrorOps(name, e, e, w, hh, e + u);
 }
-/** เส้นตัดรอบกลุ่มงาน ตรงทุกแนวตัด (คำสั่ง content stream) */
-function cropMarks(L) {
+/** เส้นตัดรอบกลุ่มงาน ตรงทุกแนวตัด (คำสั่ง content stream)
+    cmyk = งานมีสี CMYK/สีพิเศษ → สี Registration (ทุกหมึก) ตามมาตรฐานโรงพิมพ์
+    งาน RGB ล้วน → ดำเทา (DeviceGray) เพื่อไม่ให้มีสี CMYK บนแผ่น ซึ่งทำให้ Acrobat/RIP เปลี่ยนไปผสมความโปร่งใสแบบ CMYK */
+function cropMarks(L, cmyk = true) {
   const off = L.off, len = L.markLen, gap = L.gap, ops = [];
   const xs = new Set(), ys = new Set();
   for (let c = 0; c < L.cols; c++) { const x = L.x0 + c * (L.cw + gap); xs.add(+x.toFixed(3)); xs.add(+(x + L.cw).toFixed(3)); }
@@ -180,8 +182,59 @@ function cropMarks(L) {
   const top = L.y0 + L.gh, right = L.x0 + L.gw;
   for (const x of xs) ops.push(`${f4(x)} ${f4(top + off)} m ${f4(x)} ${f4(top + off + len)} l`, `${f4(x)} ${f4(L.y0 - off)} m ${f4(x)} ${f4(L.y0 - off - len)} l`);
   for (const y of ys) ops.push(`${f4(L.x0 - off)} ${f4(y)} m ${f4(L.x0 - off - len)} ${f4(y)} l`, `${f4(right + off)} ${f4(y)} m ${f4(right + off + len)} ${f4(y)} l`);
-  // สี Registration (ทุกหมึก) เส้นบาง 0.25 pt ตามมาตรฐานงานพิมพ์
-  return `q 0.25 w 0 J 1 1 1 1 K\n${ops.join(' S\n')} S\nQ\n`;
+  // เส้นบาง 0.25 pt ตามมาตรฐานงานพิมพ์
+  return `q 0.25 w 0 J ${cmyk ? '1 1 1 1 K' : '0 G'}\n${ops.join(' S\n')} S\nQ\n`;
+}
+/* ---------- ระบบสีที่ใช้ผสมความโปร่งใส (transparency blending space) ----------
+   หน้าที่ไม่มี /Group /CS: โปรแกรมพิมพ์ (Acrobat, RIP) เลือกระบบสีผสมเองจากสีที่อยู่บนหน้า
+   หน้าต้นฉบับ RGB ล้วน → ผสมแบบ RGB (เหมือนบนจอ) แต่พอวางบนแผ่นที่มีสี CMYK (เช่นเส้นตัด Registration)
+   แผ่นทั้งแผ่นอาจถูกผสมแบบ CMYK ภาพไล่สี/เงาจาง/ภาพขอบใส จึงพิมพ์ออกมาหม่นหรือเพี้ยน
+   จึงกำหนด /Group ของแผ่นให้ตรงกับที่ต้นฉบับได้: ต้นฉบับมี group เหมือนกันทุกหน้า → ใช้อันนั้น,
+   ไม่มี group + มีความโปร่งใส + สี RGB/เทาล้วน → /CS /DeviceRGB, มี CMYK → ไม่กำหนด (เหมือนต้นฉบับ) */
+/** หน้านี้มีความโปร่งใสหรือไม่ (ดูจาก resources: SMask, ca/CA < 1, blend mode, ภาพมี SMask, ฟอร์มที่เป็น group) */
+function usesTransparency(ctx, res, depth = 0, seen = new Set()) {
+  res = ctx.lookup(res); if (!(res instanceof PDFDict) || depth > 12) return false;
+  const get = (d, k) => d instanceof PDFDict ? ctx.lookup(d.get(N(k))) : undefined;
+  const eg = get(res, 'ExtGState');
+  if (eg instanceof PDFDict) for (const [, v] of eg.entries()) {
+    const g = ctx.lookup(v); if (!(g instanceof PDFDict)) continue;
+    const sm = get(g, 'SMask'); if (sm && !(sm instanceof PDFName && sm.decodeText() === 'None')) return true;
+    for (const k of ['ca', 'CA']) { const a = get(g, k); if (a instanceof PDFNumber && a.asNumber() < 1) return true; }
+    const bm = get(g, 'BM'), bms = bm instanceof PDFArray ? bm.asArray().map(x => ctx.lookup(x)) : [bm];
+    if (bms.some(b => b instanceof PDFName && !['Normal', 'Compatible'].includes(b.decodeText()))) return true;
+  }
+  const xo = get(res, 'XObject');
+  if (xo instanceof PDFDict) for (const [, v] of xo.entries()) {
+    const key = v instanceof PDFRef ? v.tag : null; if (key && seen.has(key)) continue; if (key) seen.add(key);
+    const X = ctx.lookup(v); if (!X || !X.dict) continue;
+    const st = get(X.dict, 'Subtype'), sub = st instanceof PDFName ? st.decodeText() : '';
+    if (sub === 'Image' && (X.dict.has(N('SMask')) || X.dict.has(N('SMaskInData')))) return true;
+    if (sub === 'Form' && (X.dict.has(N('Group')) || usesTransparency(ctx, X.dict.get(N('Resources')), depth + 1, seen))) return true;
+  }
+  return false;
+}
+/** ตัดสินระบบสีของงานชุดนี้: { group: ref ของ /Group ที่จะใส่ให้หน้าผลลัพธ์ หรือ null, cmyk: มีสี CMYK/สีพิเศษไหม } */
+/** งานชุดนี้มีสี CMYK หรือสีพิเศษไหม (จากผลวิเคราะห์ไฟล์) */
+function workIsCmyk(idxs, A) {
+  const fams = new Set(idxs.flatMap(i => [...((A && A.pages[i] && A.pages[i].fams) || [])]));
+  return fams.has('CMYK') || fams.has('Spot') || !!(A && A.spots && A.spots.size);
+}
+function blendFor(src, doc, idxs, groups, A, rgbGroup) {
+  const cmyk = workIsCmyk(idxs, A);
+  const gs = idxs.map(i => groups.get(i));
+  if (gs.length && gs.every(Boolean)) {
+    const k = gs.map(g => doc.context.lookup(g).toString());
+    if (k.every(x => x === k[0])) return { group: gs[0], cmyk };
+  }
+  if (cmyk) return { group: null, cmyk };
+  const sp = src.getPages();
+  const trans = idxs.some(i => { const leaf = sp[i].node; return leaf.has(N('Group')) || usesTransparency(src.context, leaf.getInheritableAttribute(N('Resources'))); });
+  return { group: trans ? rgbGroup() : null, cmyk };
+}
+/** คัดลอก OutputIntents (โปรไฟล์สีงานพิมพ์ เช่น PDF/X) จากต้นฉบับ */
+function copyOutputIntents(src, doc) {
+  const oi = src.catalog.get(N('OutputIntents'));
+  if (oi) { try { doc.catalog.set(N('OutputIntents'), PDFLib.PDFObjectCopier.for(src.context, doc.context).copy(oi)); } catch (e) { console.warn('OutputIntents', e); } }
 }
 /** ฝังหน้าที่ต้องใช้เป็น Form XObject: กรอบ = เส้นตัด (+ ส่วนตัดตกจริงถ้าใช้) */
 async function embedForPieces(doc, src, info, used, blOf) {
@@ -201,14 +254,16 @@ function copyGroups(src, doc, xo) {
   }
   return out;
 }
-async function buildImposed(P) {
+async function buildImposed(P, A) {
   const src = await PDFDocument.load(S.bytes, LOAD_OPTS);
   const doc = await PDFDocument.create({ updateMetadata: false });
   const c = doc.context, L = P.L;
   const used = [...new Set(P.sides.flatMap(s => s.cells.map(x => x.page)))].sort((a, b) => a - b);
   const xo = await embedForPieces(doc, src, P.info, used, i => P.bl.get(i));
+  const cmyk = workIsCmyk(used, A), sheets = [];
   for (const side of P.sides) {
     const page = doc.addPage([L.W, L.H]);
+    sheets.push([page, [...new Set(side.cells.map(x => x.page))]]);
     const res = {}, ops = [];
     for (const cl of side.cells) {
       const I = P.info[cl.page], X = xo.get(cl.page), B = P.bl.get(cl.page); res[X.name] = X.ref;
@@ -226,22 +281,24 @@ async function buildImposed(P) {
       const ext = fill + (touch ? BLEED_EXT : 0);
       ops.push(`q ${m.map(f4).join(' ')} cm\n${pieceOps(X.name, I.trim.w, I.trim.h, B.e, B.synth, ext)}\nQ`);
     }
-    if (IM.marks && side.cells.length) ops.push(cropMarks(L));
+    if (IM.marks && side.cells.length) ops.push(cropMarks(L, cmyk));
     page.node.set(N('Resources'), c.obj({ XObject: res }));
     page.node.set(N('Contents'), c.register(c.stream(ops.join('\n'))));
   }
   const title = S.doc.getTitle && S.doc.getTitle(); if (title) doc.setTitle(title);
   await doc.flush();
   const groups = copyGroups(src, doc, xo);
-  const pageGroup = groups.values().next().value;
-  if (pageGroup) for (const p of doc.getPages()) p.node.set(N('Group'), pageGroup);
+  let rgb = null; const rgbGroup = () => rgb || (rgb = c.obj({ Type: 'Group', S: 'Transparency', CS: 'DeviceRGB' }));
+  for (const [page, idxs] of sheets) { const B = blendFor(src, doc, idxs.length ? idxs : used, groups, A, rgbGroup); if (B.group) page.node.set(N('Group'), B.group); }
+  copyOutputIntents(src, doc);
   return saveDoc(doc);
 }
 async function applyImpose() {
   const P = imposePlan(); if (P.err) { toast(P.err, 5000); return; }
+  let A = null; try { A = await analyze(); } catch { }   // ใช้ดูระบบสีของงาน (ผลถูกแคชไว้)
   busy.on('กำลังจัดหน้าพิมพ์', `${P.sides.length} หน้า (แผ่นพิมพ์)`);
   try {
-    const bytes = await buildImposed(P);
+    const bytes = await buildImposed(P, A);
     busy.off(); S.tab = 'read';
     await commit(bytes, 'จัดหน้าพิมพ์');
     toast(`จัดหน้าพิมพ์แล้ว ${P.sides.length} หน้า${IM.duplex ? ' (หน้า-หลัง)' : ''} · ไม่ถูกใจกด “ย้อนกลับ”`, 5000);
@@ -250,7 +307,7 @@ async function applyImpose() {
 
 /* ---------- เพิ่มระยะตัดตกแล้วบันทึกเป็นไฟล์ (ส่งร้านพิมพ์) ---------- */
 /** หน้าละหน้า ขนาด = เส้นตัด + ระยะตัดตกทุกด้าน กำหนด TrimBox/BleedBox ให้ร้านพิมพ์ใช้ได้ทันที */
-async function buildBleedFile(pages) {
+async function buildBleedFile(pages, A) {
   const src = await PDFDocument.load(S.bytes, LOAD_OPTS);
   const doc = await PDFDocument.create({ updateMetadata: false });
   const c = doc.context, info = imposePages(S.doc), want = MM(IM.bleed);
@@ -271,16 +328,19 @@ async function buildBleedFile(pages) {
   const title = S.doc.getTitle && S.doc.getTitle(); if (title) doc.setTitle(title);
   await doc.flush();
   const groups = copyGroups(src, doc, xo);
-  for (const [i, page] of made) if (groups.has(i)) page.node.set(N('Group'), groups.get(i));
+  let rgb = null; const rgbGroup = () => rgb || (rgb = c.obj({ Type: 'Group', S: 'Transparency', CS: 'DeviceRGB' }));
+  for (const [i, page] of made) { const B = blendFor(src, doc, [i], groups, A, rgbGroup); if (B.group) page.node.set(N('Group'), B.group); }
+  copyOutputIntents(src, doc);
   return { bytes: await saveDoc(doc), synth: pages.filter(i => bl.get(i).synth).length };
 }
 async function saveBleedFile() {
   if (!S.doc) { toast('ไฟล์นี้แก้ไขไม่ได้'); return; }
   const pages = parseRange(IM.range, S.doc.getPageCount()).filter(i => i >= 0 && i < S.doc.getPageCount());
   if (!pages.length) { toast('ไม่มีหน้าในช่วงที่เลือก'); return; }
+  let A = null; try { A = await analyze(); } catch { }
   busy.on('กำลังเพิ่มระยะตัดตก', `${pages.length} หน้า`);
   try {
-    const r = await buildBleedFile(pages); busy.off();
+    const r = await buildBleedFile(pages, A); busy.off();
     await saveBlob(`${S.base}_ตัดตก${IM.bleed}มม.pdf`, new Blob([r.bytes], { type: 'application/pdf' }));
     toast(`เพิ่มระยะตัดตก ${IM.bleed} มม. แล้ว (${r.synth ? `สร้างเพิ่ม ${r.synth} หน้า แบบ${IM.bleedMode === 'scale' ? 'ขยายงาน' : 'สะท้อนขอบ'}` : 'ทุกหน้ามีระยะตัดตกในไฟล์อยู่แล้ว'}) · ไฟล์ที่เปิดอยู่ไม่เปลี่ยน`, 6000);
   } catch (e) { busy.off(); console.error(e); toast('เพิ่มระยะตัดตกไม่สำเร็จ: ' + (e.message || e), 6000); }
