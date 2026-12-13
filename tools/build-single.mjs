@@ -7,6 +7,14 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let html = readFileSync(join(root, 'index.html'), 'utf8');
 
+// ฝังไฟล์ใน assets/ (โลโก้, favicon) เป็น data URI ทำก่อนรวม js/css เพื่อแตะเฉพาะ markup ใน index.html
+const MIME = { svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon', jpg: 'image/jpeg', webp: 'image/webp' };
+html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, attr, p) => {
+  const mime = MIME[p.split('.').pop().toLowerCase()];
+  if (!mime) throw new Error(`ไม่รู้จักชนิดไฟล์: ${p}`);
+  return `${attr}="data:${mime};base64,${readFileSync(join(root, p)).toString('base64')}"`;
+});
+
 const safe = s => {
   if (/<\/script/i.test(s)) throw new Error('พบ </script ในโค้ด จะทำให้ไฟล์เดียวพัง');
   return s;

@@ -51,7 +51,8 @@ body.nofile .top-in { max-width: 1240px; margin: 0 auto; padding: 8px 20px; }
 body.nofile .tabs, body.nofile .top-actions { display: none; }
 body:not(.nofile) #brandName { display: none; }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand-mark { width: 30px; height: 30px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 600 13px var(--f-display); }
+.brand-mark { width: 34px; height: 34px; display: block; flex: none; }
+.home-logo { width: 88px; height: 88px; display: block; margin: 0 auto 4px; }
 .filechip { display: flex; gap: 8px; align-items: center; min-width: 0; flex: 1; justify-content: flex-end; font-size: 13.5px; }
 body.nofile .filechip { justify-content: flex-start; }
 .filechip .fname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

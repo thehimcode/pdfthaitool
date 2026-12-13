@@ -111,7 +111,10 @@ async function renderAll() {
   } catch (e) { console.error(e); busy.off(); main.textContent = ''; main.append(h('div', { class: 'note bad' }, 'เกิดข้อผิดพลาด: ' + (e.message || e))); }
 }
 function viewEmpty() {
+  // ใช้ src เดียวกับโลโก้บนแถบบน (ในไฟล์เดียวจะเป็น data URI ที่ฝังไว้แล้ว)
+  const logo = $('.brand-mark')?.getAttribute('src');
   const drop = h('div', { class: 'drop', id: 'drop' },
+    logo ? h('img', { class: 'home-logo', src: logo, alt: '', 'aria-hidden': 'true' }) : null,
     h('h2', null, 'ลากไฟล์ PDF หรือรูปภาพมาวางตรงนี้'),
     h('p', { class: 'muted' }, 'PDF · JPG · PNG · TIFF (หลายหน้าได้) · WebP · GIF · BMP · AI — ลากหลายภาพพร้อมกันเพื่อรวมเป็น PDF เล่มเดียว'),
     h('p', { class: 'muted' }, 'ไฟล์ถูกประมวลผลในเครื่องของคุณทั้งหมด ไม่มีการอัปโหลด ต้นฉบับไม่ถูกแก้ไข',

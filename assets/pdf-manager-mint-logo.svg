@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Mint Green Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <!-- Soft Inner Glow for App Icon -->
+    <linearGradient id="borderHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#A7F3D0" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#047857" stop-opacity="0.2"/>
+    </linearGradient>
+
+    <!-- Back Document Gradient -->
+    <linearGradient id="docBackGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D1FAE5"/>
+      <stop offset="100%" stop-color="#A7F3D0"/>
+    </linearGradient>
+
+    <!-- Front Document Gradient -->
+    <linearGradient id="docFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F0FDF4"/>
+    </linearGradient>
+
+    <!-- Folded Corner Gradient -->
+    <linearGradient id="foldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="100%" stop-color="#6EE7B7"/>
+    </linearGradient>
+
+    <!-- PDF Badge Gradient -->
+    <linearGradient id="badgeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+
+    <!-- Drop Shadow Filter -->
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#064E3B" flood-opacity="0.25"/>
+    </filter>
+    <filter id="badgeShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#064E3B" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- App Icon Squircle Base -->
+  <rect x="24" y="24" width="464" height="464" rx="112" ry="112" fill="url(#bgGrad)"/>
+  <rect x="28" y="28" width="456" height="456" rx="108" ry="108" fill="none" stroke="url(#borderHighlight)" stroke-width="4"/>
+
+  <!-- Subtle Decorative Circles in Background -->
+  <circle cx="410" cy="110" r="85" fill="#6EE7B7" fill-opacity="0.18"/>
+  <circle cx="105" cy="405" r="95" fill="#047857" fill-opacity="0.18"/>
+
+  <!-- Secondary Document Layer (Representing File Management / Stacking) -->
+  <g transform="rotate(-7 256 256)">
+    <rect x="128" y="96" width="224" height="292" rx="24" ry="24" fill="url(#docBackGrad)" opacity="0.9"/>
+  </g>
+
+  <!-- Main Document Sheet with Folded Top-Right Corner -->
+  <g filter="url(#softShadow)">
+    <path d="M 168 104
+             H 308
+             L 368 164
+             V 384
+             C 368 397.255 357.255 408 344 408
+             H 168
+             C 154.745 408 144 397.255 144 384
+             V 128
+             C 144 114.745 154.745 104 168 104 Z"
+          fill="url(#docFrontGrad)"/>
+
+    <!-- Folded Corner Flap -->
+    <path d="M 308 104
+             V 144
+             C 308 155.046 316.954 164 328 164
+             H 368
+             Z"
+          fill="url(#foldGrad)"/>
+  </g>
+
+  <!-- Document Text Content Lines (Clean & Minimalist) -->
+  <rect x="176" y="152" width="84" height="12" rx="6" fill="#6EE7B7"/>
+  <rect x="176" y="182" width="152" height="12" rx="6" fill="#A7F3D0"/>
+  <rect x="176" y="210" width="128" height="12" rx="6" fill="#A7F3D0"/>
+
+  <!-- Management / Organize Nodes Symbol (Connected Layers / Flow) -->
+  <g transform="translate(176, 240)">
+    <rect x="0" y="0" width="44" height="10" rx="5" fill="#10B981" opacity="0.7"/>
+    <rect x="52" y="0" width="68" height="10" rx="5" fill="#D1FAE5"/>
+  </g>
+
+  <!-- PDF Label Pill Badge -->
+  <g filter="url(#badgeShadow)">
+    <rect x="120" y="282" width="184" height="68" rx="18" ry="18" fill="url(#badgeGrad)"/>
+    <rect x="122" y="284" width="180" height="64" rx="16" ry="16" fill="none" stroke="#34D399" stroke-width="2" stroke-opacity="0.5"/>
+    <text x="212" y="328"
+          font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="38"
+          font-weight="800"
+          letter-spacing="3"
+          fill="#FFFFFF"
+          text-anchor="middle">PDF</text>
+  </g>
+
+  <!-- Management Action Badge (Gear + Check / Organize Emblem on Bottom Right) -->
+  <g transform="translate(348, 356)" filter="url(#badgeShadow)">
+    <circle cx="0" cy="0" r="46" fill="#FFFFFF"/>
+    <circle cx="0" cy="0" r="38" fill="#ECFDF5"/>
+    <!-- Stylized Organize / Slider & Check Icon in Mint -->
+    <path d="M -16 -6 L -5 6 L 18 -16"
+          fill="none"
+          stroke="#059669"
+          stroke-width="8"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+    <rect x="-16" y="14" width="32" height="6" rx="3" fill="#10B981"/>
+  </g>
+</svg>
