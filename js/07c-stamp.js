@@ -15,6 +15,9 @@ const STAMP_FONT_FILES = { regular: 'Sarabun-Regular.ttf', bold: 'Sarabun-Bold.t
 const WM = { text: 'สำเนา', weight: 'bold', angle: 'diag', scale: 70, pos: 'center', color: '#808080', opacity: 30, layer: 'over', range: '' };
 const PN = { fmt: '{n}', custom: 'หน้า {n} / {total}', digits: 'arabic', pos: 'bc', margin: 10, size: 11, weight: 'regular', color: '#000000', range: '', start: 1 };
 const ST = { mode: 'wm', page: 1 };
+// ลายน้ำรูปภาพ/โลโก้: img = รายการจาก readImageFile() (ฝัง JPEG เดิม/PNG ใส/TIFF/CMYK ตามตัวนำเข้าภาพ), bmp = ภาพสำหรับตัวอย่าง (ตั้งตรงแล้ว)
+const IW = { img: null, bmp: null, pos: 'cc', scale: 40, angle: '0', margin: 10, opacity: 100, layer: 'over', range: '' };
+const IW_POS = [['cc', 'กลางหน้า'], ['tl', 'บน ซ้าย'], ['tc', 'บน กลาง'], ['tr', 'บน ขวา'], ['ml', 'กลาง ซ้าย'], ['mr', 'กลาง ขวา'], ['bl', 'ล่าง ซ้าย'], ['bc', 'ล่าง กลาง'], ['br', 'ล่าง ขวา']];
 
 const PN_FORMATS = [['{n}', '1'], ['หน้า {n}', 'หน้า 1'], ['{n} / {total}', '1 / 12'], ['หน้า {n} จาก {total}', 'หน้า 1 จาก 12'], ['- {n} -', '- 1 -'], ['custom', 'กำหนดเอง…']];
 const PN_POS = [['bc', 'ล่าง กลาง'], ['br', 'ล่าง ขวา'], ['bl', 'ล่าง ซ้าย'], ['bo', 'ล่าง ด้านนอก (หนังสือ: คี่ขวา คู่ซ้าย)'],
@@ -276,6 +279,7 @@ async function stampPreview() {
   const kind = ST.mode, n = Math.max(1, Math.min(S.pj.numPages, ST.page | 0)); ST.page = n;
   const info = $('#stInfo'), ver = S.version;
   try {
+    if (kind === 'img') return await iwPreview(box, info, n);
     const F = await stampFont(kind === 'wm' ? WM.weight : PN.weight);
     const base = await stampBaseFor(n, Math.min(560, Math.max(260, box.clientWidth || 460)));
     if (ver !== S.version || kind !== ST.mode || !$('#stPrev')) return;
@@ -305,9 +309,101 @@ function isWMColor(kind) {
   const [r, g, b] = hexRGB(WM.color); return `rgba(${r * 255},${g * 255},${b * 255},${WM.opacity / 100})`;
 }
 
+/* ---------- ลายน้ำรูปภาพ/โลโก้ ---------- */
+// ภาพฝังครั้งเดียว (Image XObject เดียว ใช้ซ้ำทุกหน้า) วางด้วย cm ตรง ๆ ไม่ผ่าน Form จึงเอียงได้โดยไม่โดน BBox ของ pdf.js
+const mMul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+/** ขนาดภาพตามที่ตั้งตรงแล้ว (EXIF orientation 5–8 สลับกว้าง/สูง) */
+const iwPx = im => im.orient >= 5 && im.orient <= 8 ? [im.h, im.w] : [im.w, im.h];
+/** เมทริกซ์วางภาพ (unit square → visible) และขนาดที่วางจริง; oriented = ใส่การหมุนตาม EXIF (ใช้ตอนเขียนไฟล์) */
+function iwMatrix(G, im, oriented) {
+  const [pw, ph] = iwPx(im), ar = ph / pw, m = MM(IW.margin);
+  const [tx0, ty0, tx1, ty1] = G.trim, bx0 = tx0 + m, by0 = ty0 + m, bx1 = Math.max(bx0 + 1, tx1 - m), by1 = Math.max(by0 + 1, ty1 - m);
+  const deg = IW.angle === 'diag' ? Math.atan2(G.H, G.W) * 180 / Math.PI : +IW.angle, t = deg * Math.PI / 180;
+  const co = Math.cos(t), si = Math.sin(t), rw = Math.abs(co) + ar * Math.abs(si), rh = Math.abs(si) + ar * Math.abs(co);
+  const s = Math.min((bx1 - bx0) / rw, (by1 - by0) / rh) * IW.scale / 100, dw = s, dh = s * ar;
+  const v = IW.pos[0], hz = IW.pos[1];
+  const cx = hz === 'l' ? bx0 + s * rw / 2 : hz === 'r' ? bx1 - s * rw / 2 : (bx0 + bx1) / 2;
+  const cy = v === 't' ? by1 - s * rh / 2 : v === 'b' ? by0 + s * rh / 2 : (by0 + by1) / 2;
+  const base = oriented ? orientMatrix(im.orient, dw, dh, -dw / 2, -dh / 2) : [dw, 0, 0, dh, -dw / 2, -dh / 2];
+  return { M: mMul(base, [co, si, -si, co, cx, cy]), dw, dpi: pw / (dw / 72) };
+}
+/** อ่านไฟล์ภาพที่ผู้ใช้เลือก → IW.img + ภาพตัวอย่าง */
+async function iwLoad(file) {
+  if (!file) return;
+  if (!isImageFile(file)) { toast('เลือกไฟล์ภาพ JPG, PNG, TIFF, WebP, GIF หรือ BMP'); return; }
+  try {
+    const list = await readImageFile(file), im = list[0];
+    let bmp;
+    if (/^TIFF/.test(im.kind)) {   // เบราว์เซอร์ถอด TIFF ไม่ได้ ใช้ UTIF ทำภาพตัวอย่าง
+      const buf = await file.arrayBuffer(), ifds = UTIF.decode(buf).filter(f => f.t256 && f.t257);
+      UTIF.decodeImage(buf, ifds[0], ifds);
+      bmp = await createImageBitmap(new ImageData(new Uint8ClampedArray(UTIF.toRGBA8(ifds[0])), ifds[0].width, ifds[0].height));
+    } else bmp = await createImageBitmap(file);   // เบราว์เซอร์หมุนตาม EXIF ให้แล้ว
+    IW.img = im; IW.bmp = bmp;
+    renderAll();
+  } catch (e) { console.error(e); toast('อ่านภาพไม่ได้: ' + (e.message || e)); }
+}
+async function applyImageStamp() {
+  if (!IW.img) { toast('เลือกรูปภาพก่อน'); return; }
+  busy.on('กำลังใส่ลายน้ำรูปภาพ');
+  let doc;
+  try {
+    doc = await PDFDocument.load(S.bytes, LOAD_OPTS); const c = doc.context; CUR = c;
+    materializeInherited(doc);
+    const pages = doc.getPages(), idx = parseRange(IW.range, pages.length);
+    if (!idx.length) { busy.off(); toast('ช่วงหน้าไม่ถูกต้อง'); return; }
+    const ref = await IW.img.embed(doc);
+    const op = Math.max(0.05, Math.min(1, IW.opacity / 100));
+    const gsRef = op < 1 ? c.register(c.obj({ Type: 'ExtGState', ca: op, CA: op })) : null;
+    for (let n = 0; n < idx.length; n++) {
+      const i = idx[n], leaf = pages[i].node, G = stampGeom(pages[i]);
+      const res = resDict(c, leaf, 'Resources'), name = putRes(resDict(c, res, 'XObject'), 'TTim', ref);
+      const gsOp = gsRef ? `/${putRes(resDict(c, res, 'ExtGState'), 'TTgs', gsRef)} gs\n` : '';
+      const ours = `/Artifact <</Type /Pagination /Subtype /Watermark>> BDC\nq\n${gsOp}${G.V.map(fx).join(' ')} cm\n${iwMatrix(G, IW.img, true).M.map(fx).join(' ')} cm\n/${name} Do\nQ\nEMC\n`;
+      if (IW.layer === 'under') wrapContents(c, leaf, ours + 'q\n', '\nQ\n');
+      else wrapContents(c, leaf, 'q\n', '\nQ\n' + ours);
+      if (n % 20 === 0) { busy.set(n / idx.length * 0.9, `หน้า ${i + 1}`); await yieldUI(); }
+    }
+    busy.set(0.95, 'บันทึกไฟล์'); await yieldUI();
+    const out = await saveDoc(doc);
+    busy.off();
+    await commit(out, 'ลายน้ำรูปภาพ');
+    S.tab = 'stamp'; renderAll();
+    toast(`ใส่รูปภาพ ${idx.length} หน้าแล้ว กด “ย้อนกลับ” เพื่อเอาออกได้`, 5000);
+  } catch (e) { busy.off(); console.error(e); toast('ทำไม่สำเร็จ: ' + (e.message || e)); }
+  finally { CUR = null; }
+}
+/** ภาพตัวอย่างโหมดรูปภาพ */
+async function iwPreview(box, info, n) {
+  const ver = S.version;
+  const base = await stampBaseFor(n, Math.min(560, Math.max(260, box.clientWidth || 460)));
+  if (ver !== S.version || ST.mode !== 'img' || !$('#stPrev')) return;
+  const cv = h('canvas', { width: base.cv.width, height: base.cv.height, style: `width:${Math.round(base.cssW)}px;max-width:100%` });
+  const g = cv.getContext('2d'); g.drawImage(base.cv, 0, 0);
+  const np = S.doc.getPageCount(), idx = parseRange(IW.range, np), on = idx.includes(n - 1);
+  let msg;
+  if (!IW.img) msg = 'เลือกรูปภาพหรือโลโก้ก่อน (PNG พื้นใสเหมาะกับโลโก้)';
+  else if (!idx.length) msg = 'ช่วงหน้าไม่ถูกต้อง';
+  else {
+    const G = stampGeom(S.doc.getPage(n - 1)), P = iwMatrix(G, IW.img, false);
+    if (on) {
+      g.save();
+      g.setTransform(base.k, 0, 0, -base.k, 0, G.H * base.k);
+      g.transform(...P.M); g.transform(1, 0, 0, -1, 0, 1);   // unit square ของ PDF (y ขึ้น) → ภาพ (y ลง)
+      g.globalAlpha = IW.opacity / 100; g.imageSmoothingQuality = 'high';
+      g.drawImage(IW.bmp, 0, 0, 1, 1);
+      g.restore();
+    }
+    const dpi = Math.round(P.dpi), low = dpi < 150;
+    msg = `${on ? '' : `หน้า ${n} ไม่อยู่ในช่วงที่เลือก · `}ใส่ทั้งหมด ${idx.length} หน้า · กว้าง ${(P.dw / 72 * 25.4).toFixed(1)} มม. ความละเอียดบนหน้า ≈ ${dpi} dpi${low ? ' (ต่ำ พิมพ์อาจไม่คม ใช้ภาพใหญ่ขึ้นหรือลดขนาด)' : ''}${IW.layer === 'under' ? ' · ภาพตัวอย่างแสดงทับ ในไฟล์จริงจะอยู่ใต้เนื้อหา' : ''}`;
+  }
+  box.textContent = ''; box.append(cv);
+  if (info) info.textContent = msg;
+}
+
 /* ---------- หน้าจอแท็บ ---------- */
 async function viewStamp() {
-  const isWM = ST.mode === 'wm', O = isWM ? WM : PN;
+  const isWM = ST.mode === 'wm', isImg = ST.mode === 'img', O = isWM ? WM : isImg ? IW : PN;
   const set = (key, v, redraw) => { O[key] = v; if (redraw) renderAll(); else stampPreviewSoon(); };
   const field = (label, el) => h('label', { class: 'field' }, h('span', null, label), el);
   const select = (key, opts, redraw) => h('select', { onchange: e => set(key, e.target.value, redraw) }, opts.map(([v, t]) => h('option', { value: v, selected: String(O[key]) === String(v) }, t)));
@@ -319,7 +415,26 @@ async function viewStamp() {
   const modeBtn = (id, icon, title, sub) => h('button', { class: 'choice', type: 'button', 'aria-pressed': String(ST.mode === id), onclick: () => { ST.mode = id; renderAll(); } }, h('b', null, ic(icon), ' ', title), h('small', null, sub));
 
   let form;
-  if (isWM) {
+  if (isImg) {
+    const pct = h('span', { class: 'muted num' }, IW.opacity + '%'), sc = h('span', { class: 'muted num' }, IW.scale + '%');
+    const fileIn = h('input', { type: 'file', accept: 'image/*,.tif,.tiff', hidden: true, onchange: e => iwLoad(e.target.files[0]) });
+    const im = IW.img;
+    form = [
+      h('div', { class: 'row', style: 'gap:10px;align-items:center' },
+        h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, ic('image'), im ? 'เปลี่ยนรูป…' : 'เลือกรูปภาพ…'), fileIn,
+        im ? h('small', { class: 'muted' }, `${im.name} · ${im.kind} · ${iwPx(im).join('×')} px`) : h('small', { class: 'muted' }, 'JPG, PNG (พื้นใส), TIFF, WebP, GIF, BMP')),
+      h('div', { class: 'row', style: 'gap:14px;align-items:flex-end' },
+        field('ตำแหน่ง', select('pos', IW_POS)), field('ห่างขอบ (มม.)', number('margin', 0, 100, 1))),
+      h('div', { class: 'row', style: 'gap:14px;align-items:flex-end' },
+        field('ขนาด', h('span', { class: 'row', style: 'gap:6px' }, h('input', { type: 'range', min: 5, max: 100, step: 1, value: IW.scale, oninput: e => { sc.textContent = e.target.value + '%'; set('scale', +e.target.value); } }), sc)),
+        field('มุม', select('angle', [['0', 'ตรง'], ['diag', 'ทแยงตามหน้า'], ['45', '45°'], ['90', '90°'], ['-45', '-45°']]))),
+      h('div', { class: 'row', style: 'gap:14px;align-items:flex-end' },
+        field('ความทึบ', h('span', { class: 'row', style: 'gap:6px' }, h('input', { type: 'range', min: 5, max: 100, step: 5, value: IW.opacity, oninput: e => { pct.textContent = e.target.value + '%'; set('opacity', +e.target.value); } }), pct)),
+        field('วาง', select('layer', [['over', 'ทับเนื้อหา'], ['under', 'ใต้เนื้อหา']])),
+        field('หน้า (เว้นว่าง = ทุกหน้า)', range('range'))),
+      h('small', { class: 'muted' }, 'ขนาด 100% = ใหญ่สุดที่พอดีกับหน้า (หักระยะห่างขอบ) · ภาพฝังครั้งเดียวใช้ซ้ำทุกหน้า ไฟล์จึงโตขึ้นเท่าขนาดภาพครั้งเดียว · JPEG ฝังไฟล์เดิมไม่บีบอัดซ้ำ')
+    ];
+  } else if (isWM) {
     const pct = h('span', { class: 'muted num' }, WM.opacity + '%'), sc = h('span', { class: 'muted num' }, WM.scale + '%');
     form = [
       field('ข้อความลายน้ำ (ขึ้นบรรทัดใหม่ได้)', h('textarea', { rows: 2, style: 'width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:inherit', oninput: e => set('text', e.target.value) }, WM.text)),
@@ -358,21 +473,22 @@ async function viewStamp() {
   const step = d => { ST.page = Math.max(1, Math.min(np, ST.page + d)); pageIn.value = ST.page; stampPreview(); };
   const panel = h('section', { class: 'panel' },
     h('div', { class: 'panel-head' }, h('h2', null, ic('stamp'), 'ลายน้ำ / เลขหน้า'),
-      h('small', { class: 'muted' }, 'เนื้อหาเดิมไม่ถูกแก้ ข้อความวาดเพิ่มเป็นเวกเตอร์ด้วยฟอนต์ Sarabun (ไม่ต้องฝังฟอนต์ คัดลอกเป็นข้อความไม่ได้)')),
+      h('small', { class: 'muted' }, isImg ? 'เนื้อหาเดิมไม่ถูกแก้ วางภาพเพิ่มเป็นชั้นใหม่ ภาพฝังตามต้นฉบับ (ไม่แปลง/ไม่ลดความละเอียด)' : 'เนื้อหาเดิมไม่ถูกแก้ ข้อความวาดเพิ่มเป็นเวกเตอร์ด้วยฟอนต์ Sarabun (ไม่ต้องฝังฟอนต์ คัดลอกเป็นข้อความไม่ได้)')),
     h('div', { class: 'choices', style: 'margin:10px 0 14px' },
-      modeBtn('wm', 'droplet', 'ลายน้ำ', 'ข้อความจาง ๆ กลางหน้า เช่น สำเนา, ลับ, ห้ามเผยแพร่'),
+      modeBtn('wm', 'droplet', 'ลายน้ำข้อความ', 'ข้อความจาง ๆ กลางหน้า เช่น สำเนา, ลับ, ห้ามเผยแพร่'),
+      modeBtn('img', 'image', 'รูปภาพ/โลโก้', 'วางโลโก้ ตราประทับ หรือภาพจาง ๆ ลงทุกหน้า'),
       modeBtn('pn', 'list-ol', 'เลขหน้า', 'ใส่เลขหน้าทุกหน้า หรือเฉพาะช่วง รองรับเลขไทย')),
     h('div', { class: 'st-grid' },
       h('div', { class: 'st-form' }, ...form,
         h('div', { class: 'row', style: 'margin-top:6px' },
-          h('button', { class: 'btn primary', type: 'button', onclick: () => applyStamp(ST.mode) }, ic(isWM ? 'droplet' : 'list-ol'), isWM ? 'ใส่ลายน้ำ' : 'ใส่เลขหน้า'),
+          h('button', { class: 'btn primary', type: 'button', onclick: () => isImg ? applyImageStamp() : applyStamp(ST.mode) }, ic(isImg ? 'image' : isWM ? 'droplet' : 'list-ol'), isImg ? 'ใส่รูปภาพ' : isWM ? 'ใส่ลายน้ำ' : 'ใส่เลขหน้า'),
           h('small', { class: 'muted' }, 'กด “ย้อนกลับ” เพื่อเอาออกได้'))),
       h('div', { class: 'st-side' },
         h('div', { class: 'row', style: 'gap:6px' }, h('small', { class: 'muted' }, 'ตัวอย่างหน้า'),
           h('button', { class: 'ib', type: 'button', title: 'หน้าก่อน', 'aria-label': 'หน้าก่อน', onclick: () => step(-1) }, ic('chevron-left')), pageIn,
           h('button', { class: 'ib', type: 'button', title: 'หน้าถัดไป', 'aria-label': 'หน้าถัดไป', onclick: () => step(1) }, ic('chevron-right')),
           h('small', { class: 'muted' }, '/ ' + np)),
-        h('div', { class: 'st-prev', id: 'stPrev' }, h('div', { class: 'muted' }, 'กำลังโหลดฟอนต์และตัวจัดวางอักษรไทย…')),
+        h('div', { class: 'st-prev', id: 'stPrev' }, h('div', { class: 'muted' }, isImg ? 'กำลังแสดงตัวอย่าง…' : 'กำลังโหลดฟอนต์และตัวจัดวางอักษรไทย…')),
         h('small', { class: 'muted', id: 'stInfo' }))));
   setTimeout(stampPreview);
   return panel;

@@ -37,6 +37,7 @@ js/07b-impose.js           แท็บจัดหน้าพิมพ์ (imp
 js/07c-stamp.js            แท็บลายน้ำ/เลขหน้า: ข้อความไทยจัดวางด้วย HarfBuzz (harfbuzzjs) + ฟอนต์ Sarabun แล้ววาดเป็นเส้น
                            (glyph = Form XObject ใช้ซ้ำ) ห่อเนื้อหาเดิมด้วย q/Q ไม่แก้สตรีมเดิม, ภาพตัวอย่างวาด glyph ชุดเดียวกันด้วย Path2D
                            pdf-lib วางสระ/วรรณยุกต์ไทยเองไม่ได้ ห้ามใช้ drawText กับข้อความไทย
+                           โหมดรูปภาพ/โลโก้ (IW): ฝังภาพด้วย readImageFile() ของ 07 ครั้งเดียว วางด้วย cm ตรง ๆ (ไม่ห่อ Form จึงเอียงได้)
 js/08-extract-sample-init.js  แท็บดึงรูปภาพ, ฟังก์ชัน setDPI/crc32, ไฟล์ตัวอย่าง, init() (ต้องโหลดเป็นไฟล์สุดท้าย)
 tools/build-single.mjs     รวมเป็นไฟล์เดียว → dist/pdf-thai-tool.html
 ```
