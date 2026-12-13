@@ -145,7 +145,7 @@ async function viewCompress() {
         h('div', { class: 'tile' }, h('span', { class: 'lbl' }, 'ภาพที่บีบใหม่'), h('span', { class: 'val' }, res.st.recompressed)),
         h('div', { class: 'tile' }, h('span', { class: 'lbl' }, 'ข้อมูลซ้ำที่รวม'), h('span', { class: 'val' }, res.st.dupes))),
       h('p', { class: 'muted' }, [res.st.skippedCMYK ? `ข้ามภาพ CMYK ${res.st.skippedCMYK} ภาพ` : '', res.st.kept ? `คงภาพเดิม ${res.st.kept} ภาพ (เล็ก กราฟิกสีน้อย หรือบีบแล้วไม่เล็กลง)` : '', res.st.unsupported ? `ภาพรูปแบบพิเศษที่ไม่แตะ ${res.st.unsupported} ภาพ` : ''].filter(Boolean).join(' · ')),
-      res.noGain ? null : h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: savePDF }, 'บันทึก PDF ที่บีบอัดแล้ว'), h('button', { class: 'btn', type: 'button', onclick: undo }, 'ย้อนกลับไปไฟล์ก่อนบีบ'))) : null,
+      res.noGain ? null : h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: savePDF }, ic('floppy-disk'), 'บันทึก PDF ที่บีบอัดแล้ว'), h('button', { class: 'btn', type: 'button', onclick: undo }, ic('rotate-left'), 'ย้อนกลับไปไฟล์ก่อนบีบ'))) : null,
     h('section', { class: 'panel' },
       h('div', { class: 'panel-head' }, h('h2', null, 'บีบอัด PDF'), h('small', { class: 'muted' }, `ภาพ ${imgs.length} ภาพ รวม ${fmtBytes(imgBytes)} (${S.bytes.length ? Math.round(imgBytes / S.bytes.length * 100) : 0}% ของไฟล์)`)),
       h('div', { class: 'choices' }, presetBtns),
@@ -164,7 +164,7 @@ async function viewCompress() {
             h('small', { class: 'muted' }, 'ไฟล์เล็กลงมากกับเอกสารที่มีเวกเตอร์/ฟอนต์หนัก แต่ข้อความจะคัดลอกและค้นหาไม่ได้ ฟอร์มถูกฝังเป็นภาพ บุ๊กมาร์กและลิงก์ในหน้ายังใช้ได้'))) : null),
       rast ? h('div', { class: 'note warn' }, 'โหมดนี้เปลี่ยนเนื้อหาเป็นภาพ: ตัวอักษรไม่เป็นเส้นแล้ว เลือก/คัดลอก/ค้นหาข้อความไม่ได้ ระบบจะใช้ผลลัพธ์เมื่อไฟล์เล็กลงจริงเท่านั้น และกด “ย้อนกลับ” ได้เสมอ')
         : h('div', { class: 'note' }, 'ตัวอักษร เส้นเวกเตอร์ ฟอร์ม ลิงก์ บุ๊กมาร์ก และ metadata ไม่ถูกแตะ ระบบจะเปลี่ยนเฉพาะภาพที่ละเอียดเกินค่าที่ตั้ง และใช้ผลลัพธ์เมื่อไฟล์เล็กลงจริงเท่านั้น'),
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => rast ? rasterizeRun() : compressRun() }, rast ? 'แปลงเป็นภาพและบีบอัด' : 'เริ่มบีบอัด')))
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => rast ? rasterizeRun() : compressRun() }, ic('file-zipper'), rast ? 'แปลงเป็นภาพและบีบอัด' : 'เริ่มบีบอัด')))
   );
 }
 
@@ -392,7 +392,7 @@ async function viewGray() {
       G.mode === 'convert' ? h('label', { class: 'field' }, h('span', null, 'คุณภาพภาพ JPEG เทา'), h('input', { type: 'number', id: 'gQ', min: '50', max: '100', value: G.q, oninput: e => { G.q = Math.max(50, Math.min(100, +e.target.value || 90)); } })) : null),
     G.mode === 'convert' ? h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'gOv', checked: G.overlayAfter, onchange: e => { G.overlayAfter = e.target.checked; } }), h('span', null, 'ซ้อนชั้นเทาทับอีกชั้นเพื่อกันส่วนที่แปลงตรงๆ ไม่ได้', h('br'), h('small', { class: 'muted' }, 'เช่น ไล่เฉดสี สีพิเศษ (Spot) ภาพ JPEG 2000 และลายเติม (pattern)'))) : null,
     h('div', { class: 'note' }, G.mode === 'overlay' ? 'แสดงผลเป็นเทาใน Acrobat, Chrome, Edge, Preview และโปรแกรมที่รองรับ transparency เครื่องพิมพ์/โปรแกรมรุ่นเก่ามากอาจยังเห็นสี ถ้าต้องการข้อมูลเทาจริงให้เลือก “แปลงข้อมูลสีจริง”' : 'ตำแหน่ง ตัวอักษร และเวกเตอร์ไม่เปลี่ยน เปลี่ยนเฉพาะค่าสี ภาพสีจะถูกแปลงเป็นภาพเทาที่ความละเอียดเดิม'),
-    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: grayRun }, 'แปลงเป็นขาวดำ')));
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: grayRun }, ic('circle-half-stroke'), 'แปลงเป็นขาวดำ')));
   const out = h('div', { style: 'display:grid;gap:16px' });
   if (lastGray && lastGray.v === S.version) {
     const st = lastGray.stats;
@@ -400,7 +400,7 @@ async function viewGray() {
       h('p', null, lastGray.mode === 'overlay' ? `ซ้อนชั้นเทาแล้ว ${lastGray.pages} หน้า` : `แปลงคำสั่งสี ${st.ops.toLocaleString('th-TH')} จุด · ภาพ ${st.imgs} ภาพ · ฟอร์มย่อย ${st.forms}${st.imgLeft ? ` · ภาพที่แปลงตรงไม่ได้ ${st.imgLeft}` : ''}${st.leftover ? ` · ส่วนที่ใช้ชั้นซ้อนช่วย ${st.leftover}` : ''}`),
       h('p', { class: 'muted' }, `ขนาดไฟล์ ${fmtBytes(lastGray.before.length)} → ${fmtBytes(S.bytes.length)}`));
     const cmp = h('div', { class: 'compare' }); res.append(cmp);
-    res.append(h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: savePDF }, 'บันทึก PDF ขาวดำ'), h('button', { class: 'btn', type: 'button', onclick: undo }, 'ย้อนกลับเป็นสี')));
+    res.append(h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: savePDF }, ic('floppy-disk'), 'บันทึก PDF ขาวดำ'), h('button', { class: 'btn', type: 'button', onclick: undo }, ic('rotate-left'), 'ย้อนกลับเป็นสี')));
     out.append(res);
     (async () => {
       try {

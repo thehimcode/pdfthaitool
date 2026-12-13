@@ -84,11 +84,11 @@ async function showDonate() {
       h('div', null, h('dt', null, k), h('dd', null, v)),
       h('button', { class: 'btn sm', type: 'button', onclick: () => copyText(v.replace(/[\s-]/g, '')) }, 'คัดลอก')))) : null,
     D.name ? h('p', { style: 'margin:0' }, h('span', { class: 'muted' }, 'ชื่อบัญชี: '), h('b', null, D.name)) : null,
-    D.link ? h('a', { class: 'btn', href: D.link, target: '_blank', rel: 'noopener' }, 'ไปหน้าบริจาค ↗') : null,
+    D.link ? h('a', { class: 'btn', href: D.link, target: '_blank', rel: 'noopener' }, 'ไปหน้าบริจาค', ic('arrow-up-right-from-square')) : null,
     D.note ? h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, D.note) : null,
     configured ? null : h('div', { class: 'note' }, 'ยังไม่ได้ตั้งค่าช่องทางบริจาค'),
     h('small', { class: 'muted' }, 'การบริจาคไม่มีผลต่อการใช้งาน ทุกฟีเจอร์ใช้ได้ฟรีเหมือนเดิม ขอบคุณที่ใช้งานครับ'));
-  const shown = modal('♥ บริจาคทุนการศึกษา', body, [{ label: 'ปิด', value: null, primary: true }]);
+  const shown = modal('บริจาคทุนการศึกษา', body, [{ label: 'ปิด', value: null, primary: true }]);
   if (qrBox) {
     try {
       const qrcode = await loadQrLib(); const qr = qrcode(0, 'M'); qr.addData(pp); qr.make();
@@ -120,25 +120,25 @@ function viewEmpty() {
     h('p', { class: 'muted' }, 'ไฟล์ถูกประมวลผลในเครื่องของคุณทั้งหมด ไม่มีการอัปโหลด ต้นฉบับไม่ถูกแก้ไข',
       h('br'), 'ต้องต่ออินเทอร์เน็ตเพื่อโหลดตัวโปรแกรม แต่ไฟล์ของคุณไม่ถูกส่งออกไปไหน'),
     h('div', { class: 'row', style: 'justify-content:center' },
-      h('button', { class: 'btn primary', type: 'button', onclick: () => $('#fileInput').click() }, 'เลือกไฟล์ PDF หรือภาพ'),
-      h('button', { class: 'btn', type: 'button', onclick: openSample }, 'ลองด้วยไฟล์ตัวอย่าง')));
+      h('button', { class: 'btn primary', type: 'button', onclick: () => $('#fileInput').click() }, ic('folder-open'), 'เลือกไฟล์ PDF หรือภาพ'),
+      h('button', { class: 'btn', type: 'button', onclick: openSample }, ic('file-lines'), 'ลองด้วยไฟล์ตัวอย่าง')));
   const F = [
-    ['ภาพเป็น PDF', 'รวม JPG/PNG/TIFF เป็น PDF ขนาดจริงตาม dpi หรือจัดลง A4 · JPEG ไม่ถูกบีบซ้ำ คง CMYK และโปรไฟล์สี'],
-    ['อ่าน', 'เปิดอ่านแบบเลื่อนต่อเนื่อง ซูม ค้นหาคำภาษาไทย อ่านเต็มจอ สารบัญ และสั่งพิมพ์เฉพาะหน้าที่ต้องการ'],
-    ['บีบอัด', 'ลดขนาดภาพตามความละเอียดที่เลือก ตัวอักษรและเวกเตอร์คงเดิม ข้ามภาพ CMYK ได้'],
-    ['ข้อมูลไฟล์', 'ขนาดหน้า มม./ชื่อกระดาษ ระบบสี โปรไฟล์ ICC ความละเอียดภาพจริง (dpi) ฟอนต์ไทยฝังครบไหม'],
-    ['ดึงรูปภาพ', 'บันทึกทุกภาพที่ความละเอียดต้นฉบับ JPEG ได้ไฟล์เดิมทุกไบต์ ลงโฟลเดอร์หรือ ZIP'],
-    ['จัดการหน้า', 'ลบ แทรก หมุน สลับ ทำสำเนา รวมไฟล์ และปรับขนาดหน้าเป็น A4/A5/Letter ฯลฯ'],
-    ['ขาวดำ', 'แปลงเป็นเทาแบบซ้อนชั้น (ไม่แตะเนื้อหาเลย) หรือแปลงข้อมูลสีจริงเป็น DeviceGray'],
-    ['บันทึกหน้าเป็นภาพ', 'PNG / JPG / WebP ที่ความละเอียดตามต้นฉบับ คลิกขวาที่หน้าในโหมดอ่าน หรือเลือกหลายหน้าในจัดการหน้า']
+    ['file-image', 'ภาพเป็น PDF', 'รวม JPG/PNG/TIFF เป็น PDF ขนาดจริงตาม dpi หรือจัดลง A4 · JPEG ไม่ถูกบีบซ้ำ คง CMYK และโปรไฟล์สี'],
+    ['book-open', 'อ่าน', 'เปิดอ่านแบบเลื่อนต่อเนื่อง ซูม ค้นหาคำภาษาไทย อ่านเต็มจอ สารบัญ และสั่งพิมพ์เฉพาะหน้าที่ต้องการ'],
+    ['file-zipper', 'บีบอัด', 'ลดขนาดภาพตามความละเอียดที่เลือก ตัวอักษรและเวกเตอร์คงเดิม ข้ามภาพ CMYK ได้'],
+    ['circle-info', 'ข้อมูลไฟล์', 'ขนาดหน้า มม./ชื่อกระดาษ ระบบสี โปรไฟล์ ICC ความละเอียดภาพจริง (dpi) ฟอนต์ไทยฝังครบไหม'],
+    ['images', 'ดึงรูปภาพ', 'บันทึกทุกภาพที่ความละเอียดต้นฉบับ JPEG ได้ไฟล์เดิมทุกไบต์ ลงโฟลเดอร์หรือ ZIP'],
+    ['layer-group', 'จัดการหน้า', 'ลบ แทรก หมุน สลับ ทำสำเนา รวมไฟล์ และปรับขนาดหน้าเป็น A4/A5/Letter ฯลฯ'],
+    ['circle-half-stroke', 'ขาวดำ', 'แปลงเป็นเทาแบบซ้อนชั้น (ไม่แตะเนื้อหาเลย) หรือแปลงข้อมูลสีจริงเป็น DeviceGray'],
+    ['image', 'บันทึกหน้าเป็นภาพ', 'PNG / JPG / WebP ที่ความละเอียดตามต้นฉบับ คลิกขวาที่หน้าในโหมดอ่าน หรือเลือกหลายหน้าในจัดการหน้า']
   ];
   const fb = feedbackHref();
   return h('div', { style: 'display:grid;gap:16px' }, drop,
-    h('div', { class: 'features' }, F.map(([k, d]) => h('div', { class: 'feature' }, h('span', { class: 'k' }, k), h('span', null, d)))),
+    h('div', { class: 'features' }, F.map(([i, k, d]) => h('div', { class: 'feature' }, h('span', { class: 'k' }, ic(i), k), h('span', null, d)))),
     h('footer', { class: 'home-foot' },
-      fb ? h('a', { href: fb, target: '_blank', rel: 'noopener' }, 'แจ้งปัญหา / ข้อเสนอแนะ') : null,
-      h('button', { class: 'linkbtn', type: 'button', onclick: showCredits }, 'เครดิตและสัญญาอนุญาต'),
-      h('button', { class: 'linkbtn', type: 'button', onclick: showDonate }, '♥ บริจาคทุนการศึกษา')));
+      fb ? h('a', { href: fb, target: '_blank', rel: 'noopener' }, ic('comment-dots'), 'แจ้งปัญหา / ข้อเสนอแนะ') : null,
+      h('button', { class: 'linkbtn', type: 'button', onclick: showCredits }, ic('scale-balanced'), 'เครดิตและสัญญาอนุญาต'),
+      h('button', { class: 'linkbtn', type: 'button', onclick: showDonate }, ic('heart'), 'บริจาคทุนการศึกษา')));
 }
 
 /* ---------- ช่องทางแจ้งปัญหา และเครดิต ---------- */
@@ -157,6 +157,7 @@ const CREDITS = [
   ['ตัวเข้ารหัส JPEG จาก jpeg-js (ดัดแปลง)', '© 2008 Adobe Systems Incorporated; พอร์ตเป็น JavaScript โดย Andreas Ritter', 'BSD-3-Clause', 'เข้ารหัส JPEG เทา ใช้ในการแปลงขาวดำ', 'https://github.com/jpeg-js/jpeg-js'],
   ['qrcode-generator', 'Kazuhiko Arase', 'MIT', 'สร้าง QR พร้อมเพย์ในหน้าต่างบริจาค', 'https://github.com/kazuhikoarase/qrcode-generator'],
   ['IBM Plex Sans Thai, IBM Plex Mono, Chakra Petch', 'IBM; Cadson Demak', 'SIL Open Font License 1.1', 'ฟอนต์ของหน้าโปรแกรม (Google Fonts)', 'https://fonts.google.com'],
+  ['Font Awesome Free 6.7.2', 'Fonticons, Inc.', 'ไอคอน CC BY 4.0 · ฟอนต์ SIL OFL 1.1 · โค้ด MIT', 'ไอคอนบนปุ่มและแท็บ', 'https://fontawesome.com/license/free'],
 ];
 function showCredits() {
   const body = h('div', { style: 'display:grid;gap:10px' },
@@ -366,9 +367,9 @@ function pageCard(it, idx) {
   card.append(h('div', { class: 'meta' }, h('b', null, idx + 1), sizeEl, it.src === 0 && !it.blank && it.p !== idx ? h('small', { class: 'muted', title: 'หน้าเดิม' }, '←' + (it.p + 1)) : null));
   const stop = e => e.stopPropagation();
   card.append(h('div', { class: 'acts' },
-    h('button', { class: 'btn sm', type: 'button', title: 'หมุนซ้าย', 'aria-label': 'หมุนซ้าย', onclick: e => { stop(e); it.rot = (it.rot + 270) % 360; changed(); } }, '⟲'),
-    h('button', { class: 'btn sm', type: 'button', title: 'หมุนขวา', 'aria-label': 'หมุนขวา', onclick: e => { stop(e); it.rot = (it.rot + 90) % 360; changed(); } }, '⟳'),
-    h('button', { class: 'btn sm danger', type: 'button', title: 'ลบหน้านี้', 'aria-label': 'ลบหน้านี้', onclick: e => { stop(e); PLAN = PLAN.filter(x => x !== it); SEL.delete(it.id); changed(); } }, '✕')));
+    h('button', { class: 'btn sm', type: 'button', title: 'หมุนซ้าย', 'aria-label': 'หมุนซ้าย', onclick: e => { stop(e); it.rot = (it.rot + 270) % 360; changed(); } }, ic('rotate-left')),
+    h('button', { class: 'btn sm', type: 'button', title: 'หมุนขวา', 'aria-label': 'หมุนขวา', onclick: e => { stop(e); it.rot = (it.rot + 90) % 360; changed(); } }, ic('rotate-right')),
+    h('button', { class: 'btn sm danger', type: 'button', title: 'ลบหน้านี้', 'aria-label': 'ลบหน้านี้', onclick: e => { stop(e); PLAN = PLAN.filter(x => x !== it); SEL.delete(it.id); changed(); } }, ic('trash-can'))));
   card.addEventListener('click', e => {
     if (e.shiftKey && lastClicked != null) {
       const a = PLAN.findIndex(x => x.id === lastClicked), b = PLAN.findIndex(x => x.id === it.id);
@@ -562,30 +563,30 @@ function moveSel(dir) {
 }
 async function viewPages() {
   if (SOURCES[0] && SOURCES[0].pj !== S.pj) resetPlan();
-  const B = (label, fn, opts = {}) => h('button', { class: 'btn sm' + (opts.cls ? ' ' + opts.cls : ''), type: 'button', onclick: fn, 'data-needsel': opts.sel ? '' : null, title: opts.title || null }, label);
+  const B = (label, fn, opts = {}) => h('button', { class: 'btn sm' + (opts.cls ? ' ' + opts.cls : ''), type: 'button', onclick: fn, 'data-needsel': opts.sel ? '' : null, title: opts.title || null }, opts.icon ? ic(opts.icon) : null, label);
   const tools = h('div', { class: 'pg-tools' }, h('div', { class: 'row' },
-    B('เลือกทั้งหมด', () => { PLAN.forEach(x => SEL.add(x.id)); refreshSel(); }),
-    B('ล้างการเลือก', () => { SEL.clear(); refreshSel(); }),
+    B('เลือกทั้งหมด', () => { PLAN.forEach(x => SEL.add(x.id)); refreshSel(); }, { icon: 'check-double' }),
+    B('ล้างการเลือก', () => { SEL.clear(); refreshSel(); }, { icon: 'eraser' }),
     B('เลือกหน้าคี่', () => { SEL.clear(); PLAN.forEach((x, i) => i % 2 === 0 && SEL.add(x.id)); refreshSel(); }),
     B('เลือกหน้าคู่', () => { SEL.clear(); PLAN.forEach((x, i) => i % 2 === 1 && SEL.add(x.id)); refreshSel(); }),
     h('span', { class: 'muted' }, '|'),
-    B('⟲ หมุนซ้าย', () => { selItems().forEach(x => x.rot = (x.rot + 270) % 360); changed(); }, { sel: 1 }),
-    B('⟳ หมุนขวา', () => { selItems().forEach(x => x.rot = (x.rot + 90) % 360); changed(); }, { sel: 1 }),
-    B('← เลื่อน', () => moveSel(-1), { sel: 1 }),
-    B('เลื่อน →', () => moveSel(1), { sel: 1 }),
-    B('ทำสำเนา', () => { const out = []; for (const x of PLAN) { out.push(x); if (SEL.has(x.id)) out.push({ ...x, id: nextId++ }); } PLAN = out; changed(); }, { sel: 1 }),
-    B('ลบหน้าที่เลือก', () => { PLAN = PLAN.filter(x => !SEL.has(x.id)); SEL.clear(); changed(); }, { sel: 1, cls: 'danger' }),
+    B('หมุนซ้าย', () => { selItems().forEach(x => x.rot = (x.rot + 270) % 360); changed(); }, { sel: 1, icon: 'rotate-left' }),
+    B('หมุนขวา', () => { selItems().forEach(x => x.rot = (x.rot + 90) % 360); changed(); }, { sel: 1, icon: 'rotate-right' }),
+    B('เลื่อนไปก่อน', () => moveSel(-1), { sel: 1, icon: 'arrow-left' }),
+    B('เลื่อนไปหลัง', () => moveSel(1), { sel: 1, icon: 'arrow-right' }),
+    B('ทำสำเนา', () => { const out = []; for (const x of PLAN) { out.push(x); if (SEL.has(x.id)) out.push({ ...x, id: nextId++ }); } PLAN = out; changed(); }, { sel: 1, icon: 'copy' }),
+    B('ลบหน้าที่เลือก', () => { PLAN = PLAN.filter(x => !SEL.has(x.id)); SEL.clear(); changed(); }, { sel: 1, cls: 'danger', icon: 'trash-can' }),
     h('span', { class: 'muted' }, '|'),
-    B('+ หน้าว่าง', dlgBlank),
-    B('+ แทรก PDF / ภาพ', () => $('#fileInsert').click(), { title: 'แทรก PDF, JPG, PNG, TIFF ต่อจากหน้าที่เลือก หรือท้ายไฟล์' }),
-    B('ปรับขนาดหน้า', dlgResize),
-    B('แยกหน้าที่เลือกเป็นไฟล์ใหม่', extractSelected, { sel: 1 }),
-    B('บันทึกหน้าที่เลือกเป็นภาพ', () => exportDialog(selItems()), { sel: 1 })
+    B('หน้าว่าง', dlgBlank, { icon: 'file-circle-plus' }),
+    B('แทรก PDF / ภาพ', () => $('#fileInsert').click(), { icon: 'file-import', title: 'แทรก PDF, JPG, PNG, TIFF ต่อจากหน้าที่เลือก หรือท้ายไฟล์' }),
+    B('ปรับขนาดหน้า', dlgResize, { icon: 'up-right-and-down-left-from-center' }),
+    B('แยกหน้าที่เลือกเป็นไฟล์ใหม่', extractSelected, { sel: 1, icon: 'scissors' }),
+    B('บันทึกหน้าที่เลือกเป็นภาพ', () => exportDialog(selItems()), { sel: 1, icon: 'image' })
   ), h('div', { class: 'row', style: 'margin-top:6px;justify-content:space-between' }, h('small', { class: 'muted', id: 'selInfo' }),
     h('div', { class: 'applybar', id: 'applyBar', hidden: !planDirty, role: 'status' },
       h('span', null, 'มีการแก้ไขหน้าที่ยังไม่ได้นำไปใช้'),
-      h('button', { class: 'btn sm', type: 'button', onclick: () => { resetPlan(); drawGrid(); } }, 'ยกเลิกการเปลี่ยนแปลง'),
-      h('button', { class: 'btn sm primary', type: 'button', onclick: applyPlan }, 'นำไปใช้'))));
+      h('button', { class: 'btn sm', type: 'button', onclick: () => { resetPlan(); drawGrid(); } }, ic('xmark'), 'ยกเลิกการเปลี่ยนแปลง'),
+      h('button', { class: 'btn sm primary', type: 'button', onclick: applyPlan }, ic('check'), 'นำไปใช้'))));
   const panel = h('section', { class: 'panel' },
     h('div', { class: 'panel-head' }, h('h2', null, 'จัดการหน้า'), h('small', { class: 'muted' }, 'เนื้อหาในหน้าไม่ถูกแตะ ตัวอักษรยังค้นหาได้ ฟอร์ม/ลิงก์คงอยู่')),
     tools, h('div', { class: 'pg-grid', id: 'pgGrid' }));

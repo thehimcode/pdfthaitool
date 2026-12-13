@@ -449,27 +449,27 @@ async function viewRead() {
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); runSearch(e.target.value, e.shiftKey ? -1 : 1); } if (e.key === 'Escape') { e.target.value = ''; runSearch(''); } } });
   const sideList = h('div', { class: 'rside-list', id: 'rThumbs' });
   const sideTabs = h('div', { class: 'rside-tabs', role: 'tablist' },
-    h('button', { type: 'button', role: 'tab', 'aria-selected': String(RV.sideTab === 'thumbs'), onclick: () => { RV.sideTab = 'thumbs'; renderAll(); } }, 'ภาพย่อ'),
-    h('button', { type: 'button', role: 'tab', 'aria-selected': String(RV.sideTab === 'outline'), onclick: () => { RV.sideTab = 'outline'; renderAll(); } }, 'สารบัญ'));
+    h('button', { type: 'button', role: 'tab', 'aria-selected': String(RV.sideTab === 'thumbs'), onclick: () => { RV.sideTab = 'thumbs'; renderAll(); } }, ic('table-cells'), 'ภาพย่อ'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': String(RV.sideTab === 'outline'), onclick: () => { RV.sideTab = 'outline'; renderAll(); } }, ic('list'), 'สารบัญ'));
   const pages = h('div', { class: 'rpages', id: 'rpages' });
   for (let i = 0; i < n; i++) pages.append(h('div', { class: 'rpage', 'data-i': i, 'aria-label': `หน้า ${i + 1}` }));
   const scroll = h('div', { class: 'rscroll', id: 'rscroll', tabindex: '0' }, pages);
   const reader = h('div', { class: 'reader' + (RV.side ? '' : ' noside'), id: 'reader' },
     h('div', { class: 'rbar' },
-      IB('☰', 'แสดง/ซ่อนแถบข้าง', () => { RV.side = !RV.side; $('#reader').classList.toggle('noside', !RV.side); setTimeout(() => layoutReader(true), 30); }),
+      IB(ic('bars'), 'แสดง/ซ่อนแถบข้าง', () => { RV.side = !RV.side; $('#reader').classList.toggle('noside', !RV.side); setTimeout(() => layoutReader(true), 30); }),
       h('span', { class: 'sep' }),
-      IB('‹', 'หน้าก่อน', () => gotoPage(RV.cur - 1)), pageIn, h('span', { class: 'muted num' }, '/ ' + n), IB('›', 'หน้าถัดไป', () => gotoPage(RV.cur + 1)),
+      IB(ic('chevron-left'), 'หน้าก่อน', () => gotoPage(RV.cur - 1)), pageIn, h('span', { class: 'muted num' }, '/ ' + n), IB(ic('chevron-right'), 'หน้าถัดไป', () => gotoPage(RV.cur + 1)),
       h('span', { class: 'sep' }),
-      IB('−', 'ย่อ', () => zoomStep(-1)), zoomSel, IB('+', 'ขยาย', () => zoomStep(1)),
-      IB('⟳', 'หมุนมุมมอง (ไม่แก้ไฟล์)', () => { RV.rot = (RV.rot + 90) % 360; layoutReader(false); const l = $('#rThumbs'); if (l && RV.sideTab === 'thumbs') buildThumbs(l); }),
+      IB(ic('magnifying-glass-minus'), 'ย่อ', () => zoomStep(-1)), zoomSel, IB(ic('magnifying-glass-plus'), 'ขยาย', () => zoomStep(1)),
+      IB(ic('rotate-right'), 'หมุนมุมมอง (ไม่แก้ไฟล์)', () => { RV.rot = (RV.rot + 90) % 360; layoutReader(false); const l = $('#rThumbs'); if (l && RV.sideTab === 'thumbs') buildThumbs(l); }),
       h('span', { class: 'grow' }),
       h('div', { class: 'searchbox' }, searchIn,
-        IB('˄', 'ผลก่อนหน้า', () => runSearch($('#rSearch').value, -1)), IB('˅', 'ผลถัดไป', () => runSearch($('#rSearch').value, 1)),
+        IB(ic('chevron-up'), 'ผลก่อนหน้า', () => runSearch($('#rSearch').value, -1)), IB(ic('chevron-down'), 'ผลถัดไป', () => runSearch($('#rSearch').value, 1)),
         h('span', { class: 'muted num', id: 'rFound' }, SR.hits.length ? `${SR.idx + 1}/${SR.hits.length}` : '')),
       h('span', { class: 'sep' }),
-      h('button', { class: 'btn sm', type: 'button', onclick: toggleFullscreen, title: 'อ่านเต็มจอ (F11 ของเบราว์เซอร์ไม่จำเป็น)' }, '⛶ เต็มจอ'),
-      h('button', { class: 'btn sm', type: 'button', onclick: printDialog, title: 'พิมพ์ (Ctrl+P)' }, '🖨 พิมพ์'),
-      h('button', { class: 'btn sm', type: 'button', onclick: () => exportDialog(null), title: 'บันทึกหน้าเป็นภาพ PNG/JPG/WebP (หรือคลิกขวาที่หน้า)' }, '🖼 บันทึกเป็นภาพ')),
+      h('button', { class: 'btn sm', type: 'button', onclick: toggleFullscreen, title: 'อ่านเต็มจอ (F11 ของเบราว์เซอร์ไม่จำเป็น)' }, ic('expand'), 'เต็มจอ'),
+      h('button', { class: 'btn sm', type: 'button', onclick: printDialog, title: 'พิมพ์ (Ctrl+P)' }, ic('print'), 'พิมพ์'),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => exportDialog(null), title: 'บันทึกหน้าเป็นภาพ PNG/JPG/WebP (หรือคลิกขวาที่หน้า)' }, ic('image'), 'บันทึกเป็นภาพ')),
     h('div', { class: 'rbody' }, h('aside', { class: 'rside' }, sideTabs, sideList), scroll));
   let raf = 0;
   scroll.addEventListener('contextmenu', e => {

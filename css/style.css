@@ -87,6 +87,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px; display: grid; gap: 16p
 .btn.danger { color: var(--bad); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.sm { padding: 3px 9px; font-size: 13px; }
+.btn.icon { min-width: 30px; height: 28px; padding: 0 7px; justify-content: center; } /* ปุ่มไอคอนอย่างเดียว ต้องมี title + aria-label */
+.top-actions { align-items: center; flex-wrap: nowrap; }
 .btn.ghost { border-color: transparent; }
 .ctxmenu { position: fixed; z-index: 70; background: var(--sheet); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 8px 28px rgba(0,0,0,.22); padding: 5px; min-width: 230px; display: grid; }
 .ctxmenu button { border: 0; background: none; text-align: left; padding: 7px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 14px; color: var(--ink); }
@@ -134,6 +136,12 @@ input[type="range"] { accent-color: var(--accent); }
 .home-foot a:hover, .linkbtn:hover { color: var(--accent); }
 .linkbtn { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
 .feature .k { font: 500 12px var(--f-mono); color: var(--accent); }
+/* ไอคอน Font Awesome: เว้นระยะจากข้อความ (ใน .btn ใช้ gap ของ flex อยู่แล้ว) */
+.ico { width: 1.15em; text-align: center; flex: none; }
+.tab .ico, .linkbtn .ico, .home-foot a .ico, .rside-tabs .ico, .feature .k .ico { margin-inline-end: .4em; }
+.btn .ico { margin: 0; }
+.ib .ico { font-size: 15px; }
+.feature .k .ico { font-size: 13px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .tile { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: grid; gap: 2px; background: var(--sheet); }

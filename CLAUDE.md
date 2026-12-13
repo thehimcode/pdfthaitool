@@ -38,6 +38,8 @@ tools/build-single.mjs     รวมเป็นไฟล์เดียว → 
 - pdf.js 3.11.174 (UMD) — แสดงผล/ข้อความ/ภาพที่ถอดเองไม่ได้ (`S.pj`)
 - fflate 0.8.2 — ZIP และ inflate (ทำ shim `self.pako` ให้ UTIF)
 - UTIF 3.1.0 — อ่าน TIFF
+- Font Awesome Free 6.7.2 (solid) — ไอคอนทั้งโปรแกรม ใช้ `ic('ชื่อ')` ใน 01-core.js หรือ `<i class="ico fa-solid fa-ชื่อ" aria-hidden="true">` ใน HTML
+  ปุ่มไอคอนอย่างเดียว (`.btn.icon`, `.ib`) ต้องมี `title` + `aria-label` เสมอ; ใช้เฉพาะชื่อไอคอนที่อยู่ในชุด solid ฟรี (ชื่อผิดจะไม่แสดงอะไรเลย)
 - qrcode-generator 1.4.4 — สร้าง QR พร้อมเพย์ในหน้าต่างบริจาค (โหลดเฉพาะตอนกดปุ่มบริจาค)
 
 ## ปุ่มบริจาคทุนการศึกษา

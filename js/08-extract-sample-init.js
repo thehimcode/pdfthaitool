@@ -96,7 +96,7 @@ async function viewImages() {
       h('button', { class: 'btn sm', type: 'button', onclick: async () => {
         try { const f = await imageFile(r); await saveBlob(names[i] + '.' + f.ext, f.data instanceof Blob ? f.data : new Blob([f.data])); }
         catch { await pdfjsFallback([{ r, i }], async (_, cv) => saveBlob(names[i] + '.png', await canvasBlob(cv, 'image/png'))); }
-      } }, 'บันทึกภาพนี้')));
+      } }, ic('download'), 'บันทึกภาพนี้')));
   });
   const fmtBtn = (id, title, sub) => h('button', { class: 'choice', type: 'button', 'aria-pressed': String(X.format === id), onclick: () => { X.format = id; renderAll(); } }, h('b', null, title), h('small', null, sub));
   return h('section', { class: 'panel' },
@@ -109,8 +109,8 @@ async function viewImages() {
       h('label', { class: 'field' }, h('span', null, 'ข้ามภาพเล็กกว่า (px)'), h('input', { type: 'number', id: 'xMin', min: '0', value: X.minPx, style: 'width:90px', onchange: e => { X.minPx = Math.max(0, +e.target.value || 0); renderAll(); } })),
       unplacedN ? h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'xUn', checked: X.unplaced, onchange: e => { X.unplaced = e.target.checked; renderAll(); } }), h('span', null, `รวมภาพที่ฝังไว้แต่ไม่ได้แสดงบนหน้า (${unplacedN})`)) : null),
     h('div', { class: 'row' },
-      canPickFolder() ? h('button', { class: 'btn primary', type: 'button', onclick: () => extractRun('folder'), disabled: !list.length }, 'บันทึกทั้งหมดลงโฟลเดอร์…') : null,
-      h('button', { class: canPickFolder() ? 'btn' : 'btn primary', type: 'button', onclick: () => extractRun('zip'), disabled: !list.length }, list.length === 1 ? 'บันทึกภาพ' : `บันทึกทั้งหมดเป็น ZIP (${list.length} ไฟล์)`)),
+      canPickFolder() ? h('button', { class: 'btn primary', type: 'button', onclick: () => extractRun('folder'), disabled: !list.length }, ic('folder-open'), 'บันทึกทั้งหมดลงโฟลเดอร์…') : null,
+      h('button', { class: canPickFolder() ? 'btn' : 'btn primary', type: 'button', onclick: () => extractRun('zip'), disabled: !list.length }, ic(list.length === 1 ? 'download' : 'file-zipper'), list.length === 1 ? 'บันทึกภาพ' : `บันทึกทั้งหมดเป็น ZIP (${list.length} ไฟล์)`)),
     h('small', { class: 'muted' }, canPickFolder() ? `เลือกโฟลเดอร์ปลายทาง ระบบจะสร้างโฟลเดอร์ย่อย “${S.base}_รูปภาพ” ให้` : `ZIP มีโฟลเดอร์ “${S.base}_รูปภาพ” อยู่ข้างใน ชื่อไฟล์บอกเลขหน้าและขนาดพิกเซล (การเขียนลงโฟลเดอร์โดยตรงใช้ได้เมื่อเปิดหน้านี้เป็นไฟล์ใน Chrome/Edge)`),
     list.length ? grid : h('p', { class: 'muted' }, 'ไม่พบรูปภาพในไฟล์นี้ (ข้อความและเส้นเวกเตอร์ไม่ใช่รูปภาพ ถ้าต้องการทั้งหน้าเป็นภาพ คลิกขวาที่หน้าในโหมดอ่าน หรือกดปุ่ม “ภาพ” บนแถบเครื่องมืออ่าน)'));
 }
@@ -183,8 +183,8 @@ async function viewExport() {
       E.format !== 'jpeg' ? h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'eTr', checked: E.transparent, onchange: e => { E.transparent = e.target.checked; } }), h('span', null, 'พื้นหลังโปร่งใส')) : null),
     h('p', { class: 'muted' }, est, ' · ค่า dpi ถูกบันทึกลงในไฟล์ PNG/JPG ด้วย เปิดใน Photoshop หรือสั่งพิมพ์จะได้ขนาดจริงตามกระดาษ'),
     h('div', { class: 'row' },
-      canPickFolder() ? h('button', { class: 'btn primary', type: 'button', onclick: () => exportRun('folder') }, 'บันทึกลงโฟลเดอร์…') : null,
-      h('button', { class: canPickFolder() ? 'btn' : 'btn primary', type: 'button', onclick: () => exportRun('zip') }, n === 1 ? 'บันทึกภาพ' : 'บันทึกเป็นภาพ (หลายหน้าจะรวมเป็น ZIP)')));
+      canPickFolder() ? h('button', { class: 'btn primary', type: 'button', onclick: () => exportRun('folder') }, ic('folder-open'), 'บันทึกลงโฟลเดอร์…') : null,
+      h('button', { class: canPickFolder() ? 'btn' : 'btn primary', type: 'button', onclick: () => exportRun('zip') }, ic(n === 1 ? 'download' : 'file-zipper'), n === 1 ? 'บันทึกภาพ' : 'บันทึกเป็นภาพ (หลายหน้าจะรวมเป็น ZIP)')));
 }
 
 /* ================= ไฟล์ตัวอย่าง ================= */

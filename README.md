@@ -26,7 +26,8 @@
 
 ## สัญญาอนุญาตของส่วนประกอบ
 pdf-lib (MIT), pdf.js (Apache-2.0), fflate (MIT), UTIF (MIT), qrcode-generator (MIT), ตัวเข้ารหัส JPEG ดัดแปลงจาก jpeg-js (BSD-3-Clause),
-ฟอนต์ IBM Plex Sans Thai / IBM Plex Mono / Chakra Petch (SIL OFL 1.1) — ดูรายละเอียดในโปรแกรม: หน้าแรก → “เครดิตและสัญญาอนุญาต”
+ฟอนต์ IBM Plex Sans Thai / IBM Plex Mono / Chakra Petch (SIL OFL 1.1),
+ไอคอน Font Awesome Free 6.7.2 (ไอคอน CC BY 4.0, ฟอนต์ SIL OFL 1.1, โค้ด MIT) — ดูรายละเอียดในโปรแกรม: หน้าแรก → “เครดิตและสัญญาอนุญาต”
 
 ## ตั้งค่าก่อนเผยแพร่
 - ช่องทางบริจาค: `DONATE` ใน `js/03-views-info-pages.js`

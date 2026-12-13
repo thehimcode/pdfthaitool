@@ -378,7 +378,7 @@ async function viewImpose() {
       h('label', { class: 'field' }, h('span', null, 'วิธีเพิ่ม'), h('select', { onchange: e => { IM.bleedMode = e.target.value; upd(); } },
         h('option', { value: 'mirror', selected: IM.bleedMode === 'mirror' }, 'สะท้อนขอบ (ขนาดงานเท่าเดิม) — แนะนำ'),
         h('option', { value: 'scale', selected: IM.bleedMode === 'scale' }, 'ขยายงานเล็กน้อย'))),
-      h('button', { class: 'btn', type: 'button', onclick: saveBleedFile, title: 'บันทึกเป็นไฟล์ใหม่ หน้าละหน้า มี TrimBox/BleedBox ไฟล์ที่เปิดอยู่ไม่เปลี่ยน' }, 'เพิ่มระยะตัดตกแล้วบันทึกเป็นไฟล์')),
+      h('button', { class: 'btn', type: 'button', onclick: saveBleedFile, title: 'บันทึกเป็นไฟล์ใหม่ หน้าละหน้า มี TrimBox/BleedBox ไฟล์ที่เปิดอยู่ไม่เปลี่ยน' }, ic('crop-simple'), 'เพิ่มระยะตัดตกแล้วบันทึกเป็นไฟล์')),
     h('small', { class: 'muted', id: 'imBleedNote' }, bleedNote(null)),
     h('small', { class: 'muted' }, 'ปุ่ม “บันทึกเป็นไฟล์” ใช้ส่งร้านพิมพ์: ได้ PDF หน้าละหน้า ขนาด = งาน + ระยะตัดตกทุกด้าน (ไม่จัดหน้า ไม่มีเส้นตัด) ใช้ช่วงหน้าด้านบน'));
   const panel = h('section', { class: 'panel' },
@@ -405,7 +405,7 @@ async function viewImpose() {
     bleedBox,
     prev,
     h('div', { class: 'row' },
-      h('button', { class: 'btn primary', id: 'imApply', type: 'button', onclick: applyImpose }, 'สร้างไฟล์จัดหน้าพิมพ์'),
+      h('button', { class: 'btn primary', id: 'imApply', type: 'button', onclick: applyImpose }, ic('table-cells-large'), 'สร้างไฟล์จัดหน้าพิมพ์'),
       h('small', { class: 'muted' }, 'ผลลัพธ์แทนไฟล์ที่เปิดอยู่ กด “ย้อนกลับ” เพื่อกลับไปไฟล์เดิมได้ทุกเมื่อ · สั่งพิมพ์ที่ขนาดจริง 100% (ปิด “ปรับให้พอดีหน้า”)')));
   setTimeout(upd);
   return panel;

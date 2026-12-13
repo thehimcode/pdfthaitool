@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/fontawesome.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/solid.min.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="nofile">
@@ -15,23 +17,23 @@
   <div class="top-in">
     <div class="brand" title="เครื่องมือ PDF ไทย"><img class="brand-mark" src="assets/pdf-manager-mint-logo.svg" alt="" aria-hidden="true"><h1 id="brandName">เครื่องมือ PDF ไทย</h1></div>
     <nav class="tabs" role="tablist" id="tabs">
-      <button class="tab tab-read" id="tab-read" role="tab" data-tab="read" aria-controls="main" aria-selected="true" tabindex="0" type="button">อ่าน</button>
+      <button class="tab tab-read" id="tab-read" role="tab" data-tab="read" aria-controls="main" aria-selected="true" tabindex="0" type="button"><i class="ico fa-solid fa-book-open" aria-hidden="true"></i>อ่าน</button>
       <span class="tabs-label" aria-hidden="true">เครื่องมือ</span>
-      <button class="tab" id="tab-info" role="tab" data-tab="info" aria-controls="main" aria-selected="false" tabindex="-1" type="button">ข้อมูลไฟล์</button>
-      <button class="tab" id="tab-pages" role="tab" data-tab="pages" aria-controls="main" aria-selected="false" tabindex="-1" type="button">จัดการหน้า</button>
-      <button class="tab" id="tab-compress" role="tab" data-tab="compress" aria-controls="main" aria-selected="false" tabindex="-1" type="button">บีบอัด</button>
-      <button class="tab" id="tab-gray" role="tab" data-tab="gray" aria-controls="main" aria-selected="false" tabindex="-1" type="button">ขาวดำ</button>
-      <button class="tab" id="tab-images" role="tab" data-tab="images" aria-controls="main" aria-selected="false" tabindex="-1" type="button">ดึงรูปภาพ</button>
-      <button class="tab" id="tab-impose" role="tab" data-tab="impose" aria-controls="main" aria-selected="false" tabindex="-1" type="button">จัดหน้าพิมพ์</button>
+      <button class="tab" id="tab-info" role="tab" data-tab="info" aria-controls="main" aria-selected="false" tabindex="-1" type="button"><i class="ico fa-solid fa-circle-info" aria-hidden="true"></i>ข้อมูลไฟล์</button>
+      <button class="tab" id="tab-pages" role="tab" data-tab="pages" aria-controls="main" aria-selected="false" tabindex="-1" type="button"><i class="ico fa-solid fa-layer-group" aria-hidden="true"></i>จัดการหน้า</button>
+      <button class="tab" id="tab-compress" role="tab" data-tab="compress" aria-controls="main" aria-selected="false" tabindex="-1" type="button"><i class="ico fa-solid fa-file-zipper" aria-hidden="true"></i>บีบอัด</button>
+      <button class="tab" id="tab-gray" role="tab" data-tab="gray" aria-controls="main" aria-selected="false" tabindex="-1" type="button"><i class="ico fa-solid fa-circle-half-stroke" aria-hidden="true"></i>ขาวดำ</button>
+      <button class="tab" id="tab-images" role="tab" data-tab="images" aria-controls="main" aria-selected="false" tabindex="-1" type="button"><i class="ico fa-solid fa-images" aria-hidden="true"></i>ดึงรูปภาพ</button>
+      <button class="tab" id="tab-impose" role="tab" data-tab="impose" aria-controls="main" aria-selected="false" tabindex="-1" type="button"><i class="ico fa-solid fa-table-cells-large" aria-hidden="true"></i>จัดหน้าพิมพ์</button>
     </nav>
     <div class="filechip" id="filechip"></div>
     <div class="top-actions">
-      <button class="btn sm ghost" id="btnUndo" type="button" disabled title="ย้อนกลับการแก้ไขล่าสุด">↶ ย้อนกลับ</button>
-      <button class="btn sm" id="btnOpen" type="button" title="เปิดไฟล์ PDF หรือภาพอื่น">เปิดไฟล์อื่น</button>
-      <button class="btn sm primary" id="btnSave" type="button" disabled>บันทึก PDF</button>
-      <button class="btn sm ghost" id="btnClose" type="button" title="ปิดไฟล์นี้ กลับไปหน้าแรก">✕ ปิดไฟล์</button>
+      <button class="btn sm ghost icon" id="btnUndo" type="button" disabled title="ย้อนกลับการแก้ไขล่าสุด" aria-label="ย้อนกลับการแก้ไขล่าสุด"><i class="ico fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+      <button class="btn sm icon" id="btnOpen" type="button" title="เปิดไฟล์ PDF หรือภาพอื่น" aria-label="เปิดไฟล์ PDF หรือภาพอื่น"><i class="ico fa-solid fa-folder-open" aria-hidden="true"></i></button>
+      <button class="btn sm primary" id="btnSave" type="button" disabled><i class="ico fa-solid fa-floppy-disk" aria-hidden="true"></i>บันทึก PDF</button>
+      <button class="btn sm ghost icon" id="btnClose" type="button" title="ปิดไฟล์นี้ กลับไปหน้าแรก" aria-label="ปิดไฟล์นี้ กลับไปหน้าแรก"><i class="ico fa-solid fa-xmark" aria-hidden="true"></i></button>
     </div>
-    <button class="btn sm donate" id="btnDonate" type="button" title="บริจาคทุนการศึกษา (ไม่บังคับ)"><span aria-hidden="true">♥</span><span class="donate-long">บริจาคทุนการศึกษา</span><span class="donate-short">บริจาค</span></button>
+    <button class="btn sm donate" id="btnDonate" type="button" title="บริจาคทุนการศึกษา (ไม่บังคับ)"><i class="ico fa-solid fa-heart" aria-hidden="true"></i><span class="donate-long">บริจาคทุนการศึกษา</span><span class="donate-short">บริจาค</span></button>
   </div>
 </header>
 <input type="file" id="fileInput" accept="application/pdf,.pdf,.ai,image/jpeg,image/png,image/tiff,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.tif,.tiff,.webp,.gif,.bmp" multiple hidden>

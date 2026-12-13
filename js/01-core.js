@@ -6,6 +6,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/** ไอคอน Font Awesome (solid) ใช้ชื่อไม่ต้องมี fa- เช่น ic('print') */
+const ic = name => h('i', { class: `ico fa-solid fa-${name}`, 'aria-hidden': 'true' });
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   if (attrs) for (const [k, v] of Object.entries(attrs)) {
