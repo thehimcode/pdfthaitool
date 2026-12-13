@@ -69,7 +69,7 @@ body.nofile .btn.donate { margin-left: auto; }
 .donate-list > div { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .donate-list dt { font-size: 12.5px; color: var(--muted); }
 .donate-list dd { margin: 0; font-weight: 600; font-family: var(--f-mono); }
-.tabs { display: flex; gap: 0; overflow-x: auto; align-self: stretch; scrollbar-width: none; flex: none; }
+.tabs { display: flex; gap: 0; overflow-x: auto; align-self: stretch; scrollbar-width: none; flex: 0 1 auto; min-width: 0; }
 .tab { border: 0; background: none; padding: 0 11px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; cursor: pointer; color: var(--muted); white-space: nowrap; font-weight: 500; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 .tab:disabled { opacity: .45; cursor: not-allowed; }
@@ -265,6 +265,12 @@ main.wide { max-width: none; padding: 0; display: block; }
   .rside { display: none; }
   .searchbox input { width: 110px; }
 }
+/* ลายน้ำ / เลขหน้า */
+.st-grid { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.st-form { display: grid; gap: 12px; }
+.st-side { display: grid; gap: 8px; justify-items: start; position: sticky; top: calc(var(--hdr, 56px) + 12px); }
+.st-prev canvas { display: block; box-shadow: var(--shadow); border: 1px solid var(--line); background: #fff; }
+@media (max-width: 860px) { .st-grid { grid-template-columns: minmax(0, 1fr); } .st-side { position: static; } }
 /* ตรวจก่อนส่งโรงพิมพ์ */
 .panel-head h2 .ico { margin-inline-end: .45em; color: var(--accent); }
 .pf-opts { margin: 10px 0 12px; align-items: end; }
@@ -283,6 +289,14 @@ main.wide { max-width: none; padding: 0; display: block; }
 .pf-acts { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 4px; font-size: 13px; }
 .pf-pg { color: var(--accent); text-decoration: underline; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
+/* จอไม่กว้างมาก: ย่อแถบบนให้ชื่อไฟล์ยังพอเห็น (ขนาด/จำนวนหน้าดูได้ในแท็บข้อมูลไฟล์) */
+@media (max-width: 1560px) {
+  .tabs-label, .filechip .tag { display: none; }
+  .tab { padding: 0 8px; }
+  .donate-long { display: none; }
+  .donate-short { display: inline; }
+  .filechip { flex: 1 1 90px; }
+}
 @media (max-width: 640px) {
   .top-in { flex-wrap: wrap; gap: 6px 10px; padding: 6px 12px 0; }
   .tabs { order: 5; width: 100%; height: 40px; }

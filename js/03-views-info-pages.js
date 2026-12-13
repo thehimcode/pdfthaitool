@@ -1,6 +1,6 @@
 /* ================= มุมมอง ================= */
 const TABS = ['read', 'info', 'pages', 'compress', 'gray', 'images', 'impose'];
-const EDIT_TABS = new Set(['pages', 'compress', 'gray', 'impose']);
+const EDIT_TABS = new Set(['pages', 'compress', 'gray', 'impose', 'stamp']);
 function renderTop() {
   const fc = $('#filechip'); fc.textContent = '';
   document.body.classList.toggle('nofile', !S.bytes);
@@ -106,7 +106,7 @@ async function renderAll() {
   if (S.tab !== 'read' && readerIO) { readerIO.disconnect(); cancelRenders(); }
   const v = S.version, tab = S.tab;
   try {
-    const el = await ({ read: viewRead, info: viewInfo, pages: viewPages, compress: viewCompress, gray: viewGray, images: viewImages, impose: viewImpose })[tab]();
+    const el = await ({ read: viewRead, info: viewInfo, pages: viewPages, compress: viewCompress, gray: viewGray, images: viewImages, impose: viewImpose, stamp: viewStamp })[tab]();
     if (v === S.version && tab === S.tab) { main.textContent = ''; main.append(el); }
   } catch (e) { console.error(e); busy.off(); main.textContent = ''; main.append(h('div', { class: 'note bad' }, 'เกิดข้อผิดพลาด: ' + (e.message || e))); }
 }
@@ -157,6 +157,8 @@ const CREDITS = [
   ['ตัวเข้ารหัส JPEG จาก jpeg-js (ดัดแปลง)', '© 2008 Adobe Systems Incorporated; พอร์ตเป็น JavaScript โดย Andreas Ritter', 'BSD-3-Clause', 'เข้ารหัส JPEG เทา ใช้ในการแปลงขาวดำ', 'https://github.com/jpeg-js/jpeg-js'],
   ['qrcode-generator', 'Kazuhiko Arase', 'MIT', 'สร้าง QR พร้อมเพย์ในหน้าต่างบริจาค', 'https://github.com/kazuhikoarase/qrcode-generator'],
   ['IBM Plex Sans Thai, IBM Plex Mono, Chakra Petch', 'IBM; Cadson Demak', 'SIL Open Font License 1.1', 'ฟอนต์ของหน้าโปรแกรม (Google Fonts)', 'https://fonts.google.com'],
+  ['HarfBuzz (harfbuzzjs 0.4.6)', 'HarfBuzz project', 'MIT (harfbuzzjs) · Old MIT (HarfBuzz)', 'จัดวางสระ/วรรณยุกต์ไทยของลายน้ำและเลขหน้า', 'https://github.com/harfbuzz/harfbuzzjs'],
+  ['Sarabun', 'Cadson Demak', 'SIL Open Font License 1.1', 'ฟอนต์ของลายน้ำและเลขหน้า (วาดเป็นเส้นในไฟล์)', 'https://fonts.google.com/specimen/Sarabun'],
   ['Font Awesome Free 6.7.2', 'Fonticons, Inc.', 'ไอคอน CC BY 4.0 · ฟอนต์ SIL OFL 1.1 · โค้ด MIT', 'ไอคอนบนปุ่มและแท็บ', 'https://fontawesome.com/license/free'],
 ];
 function showCredits() {

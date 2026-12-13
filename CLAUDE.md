@@ -29,6 +29,9 @@ js/07b-impose.js           แท็บจัดหน้าพิมพ์ (imp
                            ฝังหน้าเดิมเป็น Form XObject (embedPages) ขนาดจริง 100% ไม่แปลงเป็นภาพ
                            เพิ่มระยะตัดตกให้หน้าที่ไม่ได้เผื่อมา (สะท้อนขอบ/ขยายงาน) ทั้งตอนจัดหน้าและบันทึกไฟล์ส่งร้าน (TrimBox/BleedBox)
                            pdf-lib ไม่คัดลอก /Group ของหน้าตอนฝัง → copyGroups() ใส่กลับเอง (ไม่งั้นภาพไล่จางใสพิมพ์เพี้ยนบางเครื่อง)
+js/07c-stamp.js            แท็บลายน้ำ/เลขหน้า: ข้อความไทยจัดวางด้วย HarfBuzz (harfbuzzjs) + ฟอนต์ Sarabun แล้ววาดเป็นเส้น
+                           (glyph = Form XObject ใช้ซ้ำ) ห่อเนื้อหาเดิมด้วย q/Q ไม่แก้สตรีมเดิม, ภาพตัวอย่างวาด glyph ชุดเดียวกันด้วย Path2D
+                           pdf-lib วางสระ/วรรณยุกต์ไทยเองไม่ได้ ห้ามใช้ drawText กับข้อความไทย
 js/08-extract-sample-init.js  แท็บดึงรูปภาพ, ฟังก์ชัน setDPI/crc32, ไฟล์ตัวอย่าง, init() (ต้องโหลดเป็นไฟล์สุดท้าย)
 tools/build-single.mjs     รวมเป็นไฟล์เดียว → dist/pdf-thai-tool.html
 ```
@@ -42,6 +45,7 @@ tools/build-single.mjs     รวมเป็นไฟล์เดียว → 
 - UTIF 3.1.0 — อ่าน TIFF
 - Font Awesome Free 6.7.2 (solid) — ไอคอนทั้งโปรแกรม ใช้ `ic('ชื่อ')` ใน 01-core.js หรือ `<i class="ico fa-solid fa-ชื่อ" aria-hidden="true">` ใน HTML
   ปุ่มไอคอนอย่างเดียว (`.btn.icon`, `.ib`) ต้องมี `title` + `aria-label` เสมอ; ใช้เฉพาะชื่อไอคอนที่อยู่ในชุด solid ฟรี (ชื่อผิดจะไม่แสดงอะไรเลย)
+- harfbuzzjs 0.4.6 + ฟอนต์ Sarabun (google/fonts ตรึง commit) — โหลดเฉพาะตอนเปิดแท็บลายน้ำ/เลขหน้า
 - qrcode-generator 1.4.4 — สร้าง QR พร้อมเพย์ในหน้าต่างบริจาค (โหลดเฉพาะตอนกดปุ่มบริจาค)
 
 ## ปุ่มบริจาคทุนการศึกษา
