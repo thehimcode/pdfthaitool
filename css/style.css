@@ -265,6 +265,18 @@ main.wide { max-width: none; padding: 0; display: block; }
   .rside { display: none; }
   .searchbox input { width: 110px; }
 }
+/* แยกเป็นหลายไฟล์ */
+.split-dlg { display: grid; gap: 10px; min-width: 0; }
+.modal-box:has(.split-dlg) { width: min(640px, 100%); }
+.split-opt input[type="text"] { min-width: 0; max-width: 100%; }
+.split-opts { display: grid; gap: 8px; }
+.split-opt { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 34px; }
+.split-opt input[type="radio"] { margin: 0; }
+.split-list { margin: 0; padding: 6px 10px 6px 34px; max-height: 240px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; }
+.split-list li { padding: 2px 0; }
+.split-list li small { margin-left: 8px; }
+.split-name { word-break: break-all; }
+.split-err { color: var(--bad); list-style: none; margin-left: -20px; }
 /* ลายน้ำ / เลขหน้า */
 .st-grid { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 22px; align-items: start; }
 .st-form { display: grid; gap: 12px; }

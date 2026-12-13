@@ -128,7 +128,7 @@ function viewEmpty() {
     ['file-zipper', 'บีบอัด', 'ลดขนาดภาพตามความละเอียดที่เลือก ตัวอักษรและเวกเตอร์คงเดิม ข้ามภาพ CMYK ได้'],
     ['circle-info', 'ข้อมูลไฟล์', 'ขนาดหน้า มม./ชื่อกระดาษ ระบบสี โปรไฟล์ ICC ความละเอียดภาพจริง (dpi) ฟอนต์ไทยฝังครบไหม'],
     ['images', 'ดึงรูปภาพ', 'บันทึกทุกภาพที่ความละเอียดต้นฉบับ JPEG ได้ไฟล์เดิมทุกไบต์ ลงโฟลเดอร์หรือ ZIP'],
-    ['layer-group', 'จัดการหน้า', 'ลบ แทรก หมุน สลับ ทำสำเนา รวมไฟล์ และปรับขนาดหน้าเป็น A4/A5/Letter ฯลฯ'],
+    ['layer-group', 'จัดการหน้า', 'ลบ แทรก หมุน สลับ ทำสำเนา รวมไฟล์ แยกเป็นหลายไฟล์ตามช่วงหน้า/บุ๊กมาร์ก และปรับขนาดหน้า'],
     ['circle-half-stroke', 'ขาวดำ', 'แปลงเป็นเทาแบบซ้อนชั้น (ไม่แตะเนื้อหาเลย) หรือแปลงข้อมูลสีจริงเป็น DeviceGray'],
     ['image', 'บันทึกหน้าเป็นภาพ', 'PNG / JPG / WebP ที่ความละเอียดตามต้นฉบับ คลิกขวาที่หน้าในโหมดอ่าน หรือเลือกหลายหน้าในจัดการหน้า']
   ];
@@ -585,6 +585,7 @@ async function viewPages() {
     B('แทรก PDF / ภาพ', () => $('#fileInsert').click(), { icon: 'file-import', title: 'แทรก PDF, JPG, PNG, TIFF ต่อจากหน้าที่เลือก หรือท้ายไฟล์' }),
     B('ปรับขนาดหน้า', dlgResize, { icon: 'up-right-and-down-left-from-center' }),
     B('แยกหน้าที่เลือกเป็นไฟล์ใหม่', extractSelected, { sel: 1, icon: 'scissors' }),
+    B('แยกเป็นหลายไฟล์…', dlgSplit, { icon: 'file-export', title: 'แบ่งไฟล์ทุก N หน้า, เป็นจำนวนไฟล์, ตามช่วงที่กำหนด หรือตามบุ๊กมาร์ก แล้วบันทึกเป็น ZIP' }),
     B('บันทึกหน้าที่เลือกเป็นภาพ', () => exportDialog(selItems()), { sel: 1, icon: 'image' })
   ), h('div', { class: 'row', style: 'margin-top:6px;justify-content:space-between' }, h('small', { class: 'muted', id: 'selInfo' }),
     h('div', { class: 'applybar', id: 'applyBar', hidden: !planDirty, role: 'status' },
