@@ -38,13 +38,19 @@ js/07c-stamp.js            แท็บลายน้ำ/เลขหน้า:
                            (glyph = Form XObject ใช้ซ้ำ) ห่อเนื้อหาเดิมด้วย q/Q ไม่แก้สตรีมเดิม, ภาพตัวอย่างวาด glyph ชุดเดียวกันด้วย Path2D
                            pdf-lib วางสระ/วรรณยุกต์ไทยเองไม่ได้ ห้ามใช้ drawText กับข้อความไทย
                            โหมดรูปภาพ/โลโก้ (IW): ฝังภาพด้วย readImageFile() ของ 07 ครั้งเดียว วางด้วย cm ตรง ๆ (ไม่ห่อ Form จึงเอียงได้)
-js/08-extract-sample-init.js  แท็บดึงรูปภาพ, ฟังก์ชัน setDPI/crc32, ไฟล์ตัวอย่าง, init() (ต้องโหลดเป็นไฟล์สุดท้าย)
-tools/build-single.mjs     รวมเป็นไฟล์เดียว → dist/pdf-thai-tool.html
+js/08-extract-sample-init.js  แท็บดึงรูปภาพ, ฟังก์ชัน setDPI/crc32, ไฟล์ตัวอย่าง, PWA (installBox/setupPWA), init() (ต้องโหลดเป็นไฟล์สุดท้าย)
+tools/build-single.mjs     รวมเป็นไฟล์เดียว (ไลบรารีจาก CDN) → dist/pdf-thai-tool.html ใช้กับ Claude artifact
+tools/build-site.mjs       รุ่นขึ้นโฮสต์ → dist/web/ (ไลบรารีอยู่ใน vendor/, PWA: manifest + sw.js + .htaccess)
+                           และ dist/web/pdf-thai-tool-offline.html (ไฟล์เดียวรวมทุกอย่าง ใช้ได้ไม่ต่อเน็ต)
+                           ดาวน์โหลดไลบรารีจาก npm ตามเวอร์ชันใน PKGS ตรวจ sha512 แคชที่ tools/.cache
+assets/icon-*.png          ไอคอนแอป (PWA) สร้างจาก pdf-manager-mint-logo.svg
 ```
 ทุกไฟล์เป็น classic script ใช้ตัวแปร global ร่วมกัน (`S` = สถานะไฟล์, `RV` = หน้าจออ่าน, `PLAN`/`SOURCES` = จัดการหน้า)
 ลำดับโหลดใน index.html สำคัญ: init() อยู่ไฟล์สุดท้าย
 
 ## ไลบรารี (CDN, ตรึงเวอร์ชัน)
+ไฟล์ที่โหลดภายหลัง (pdf.js worker, cmaps, HarfBuzz, Sarabun, QR) อ้างผ่าน `LIB` ใน 01-core.js เท่านั้น ห้ามเขียน URL ตรง ๆ
+รุ่นเว็บไซต์/ออฟไลน์ตั้ง `window.LOCAL_LIB` แทนค่า CDN; เปลี่ยนเวอร์ชันไลบรารีต้องแก้ทั้ง index.html, LIB และ PKGS ใน build-site.mjs
 - pdf-lib 1.17.1 — แก้ไขโครงสร้าง PDF (`S.doc`)
 - pdf.js 3.11.174 (UMD) — แสดงผล/ข้อความ/ภาพที่ถอดเองไม่ได้ (`S.pj`)
 - fflate 0.8.2 — ZIP และ inflate (ทำ shim `self.pako` ให้ UTIF)

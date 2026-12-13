@@ -23,8 +23,7 @@ function askPassword(reason) {
 async function openPdfjs(bytes) {
   const task = pdfjsLib.getDocument({
     data: bytes.slice(), isEvalSupported: false, useSystemFonts: true,
-    cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VER}/cmaps/`, cMapPacked: true,
-    standardFontDataUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VER}/standard_fonts/`
+    cMapUrl: LIB.cmaps, cMapPacked: true, standardFontDataUrl: LIB.stdFonts
   });
   task.onPassword = (cb, reason) => { askPassword(reason).then(pw => { if (pw == null) task.destroy(); else cb(pw); }); };
   return task.promise;

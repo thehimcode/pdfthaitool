@@ -138,7 +138,7 @@ function openReaderMenu(e, pageNo) {
     sel ? item('คัดลอกข้อความที่เลือก', async () => { try { await navigator.clipboard.writeText(fixThai(sel)); toast('คัดลอกแล้ว'); } catch { toast('คัดลอกไม่ได้ ใช้ Ctrl+C แทน'); } }) : null,
     item('พิมพ์หน้านี้…', () => printDialog(pageNo)),
     h('small', null, 'Shift + คลิกขวา = เมนูของเบราว์เซอร์'));
-  document.body.append(m);
+  overlayRoot().append(m);
   const r = m.getBoundingClientRect();
   m.style.left = Math.min(e.clientX, window.innerWidth - r.width - 8) + 'px';
   m.style.top = Math.min(e.clientY, window.innerHeight - r.height - 8) + 'px';

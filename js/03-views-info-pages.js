@@ -57,7 +57,7 @@ let qrLibPromise = null;
 function loadQrLib() {
   if (window.qrcode) return Promise.resolve(window.qrcode);
   if (!qrLibPromise) qrLibPromise = new Promise((ok, bad) => {
-    const sc = h('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js' });
+    const sc = h('script', { src: LIB.qrcode });
     sc.onload = () => ok(window.qrcode); sc.onerror = () => { qrLibPromise = null; bad(new Error('โหลดตัวสร้าง QR ไม่ได้')); };
     document.head.append(sc);
   });
@@ -118,7 +118,9 @@ function viewEmpty() {
     h('h2', null, 'ลากไฟล์ PDF หรือรูปภาพมาวางตรงนี้'),
     h('p', { class: 'muted' }, 'PDF · JPG · PNG · TIFF (หลายหน้าได้) · WebP · GIF · BMP · AI — ลากหลายภาพพร้อมกันเพื่อรวมเป็น PDF เล่มเดียว'),
     h('p', { class: 'muted' }, 'ไฟล์ถูกประมวลผลในเครื่องของคุณทั้งหมด ไม่มีการอัปโหลด ต้นฉบับไม่ถูกแก้ไข',
-      h('br'), 'ต้องต่ออินเทอร์เน็ตเพื่อโหลดตัวโปรแกรม แต่ไฟล์ของคุณไม่ถูกส่งออกไปไหน'),
+      h('br'), LIB.offline ? 'ไฟล์โปรแกรมนี้มีทุกอย่างในตัว ใช้งานได้โดยไม่ต้องต่ออินเทอร์เน็ต'
+        : LIB.pwa ? 'เปิดครั้งแรกแล้วใช้งานต่อได้แม้ไม่มีอินเทอร์เน็ต ไฟล์ของคุณไม่ถูกส่งออกไปไหน'
+        : 'ต้องต่ออินเทอร์เน็ตเพื่อโหลดตัวโปรแกรม แต่ไฟล์ของคุณไม่ถูกส่งออกไปไหน'),
     h('div', { class: 'row', style: 'justify-content:center' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => $('#fileInput').click() }, ic('folder-open'), 'เลือกไฟล์ PDF หรือภาพ'),
       h('button', { class: 'btn', type: 'button', onclick: openSample }, ic('file-lines'), 'ลองด้วยไฟล์ตัวอย่าง')));
@@ -133,7 +135,7 @@ function viewEmpty() {
     ['image', 'บันทึกหน้าเป็นภาพ', 'PNG / JPG / WebP ที่ความละเอียดตามต้นฉบับ คลิกขวาที่หน้าในโหมดอ่าน หรือเลือกหลายหน้าในจัดการหน้า']
   ];
   const fb = feedbackHref();
-  return h('div', { style: 'display:grid;gap:16px' }, drop,
+  return h('div', { style: 'display:grid;gap:16px' }, drop, installBox(),
     h('div', { class: 'features' }, F.map(([i, k, d]) => h('div', { class: 'feature' }, h('span', { class: 'k' }, ic(i), k), h('span', null, d)))),
     h('footer', { class: 'home-foot' },
       fb ? h('a', { href: fb, target: '_blank', rel: 'noopener' }, ic('comment-dots'), 'แจ้งปัญหา / ข้อเสนอแนะ') : null,

@@ -234,6 +234,63 @@ async function openSample() {
   });
 }
 
+/* ================= ติดตั้งเป็นโปรแกรม (PWA) และรุ่นออฟไลน์ ================= */
+// ทำงานเฉพาะรุ่นเว็บไซต์ (LIB.pwa จาก tools/build-site.mjs) ที่เปิดผ่าน https เท่านั้น
+// ตอนพัฒนา (index.html ตรง ๆ) ไม่ลงทะเบียน service worker จะได้ไม่ติดแคชเก่า
+let installPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function installBox() {
+  if (!LIB.pwa || isStandalone()) return null;
+  const btn = h('button', { class: 'btn primary', type: 'button', id: 'btnInstall', hidden: !installPrompt, onclick: installApp }, ic('download'), 'ติดตั้งเป็นโปรแกรม');
+  const hint = h('small', { class: 'muted', id: 'installHint', hidden: !!installPrompt },
+    'ติดตั้ง: ใช้ Chrome หรือ Edge แล้วกดไอคอน “ติดตั้ง” ที่ท้ายช่องที่อยู่เว็บ');
+  return h('section', { class: 'install-box' },
+    h('div', null, h('b', null, ic('laptop'), 'ใช้งานในเครื่อง'),
+      h('small', { class: 'muted' }, 'ติดตั้งแล้วเปิดจากเดสก์ท็อปได้ ใช้แบบออฟไลน์ได้ และอัปเดตให้เอง · หรือดาวน์โหลดไฟล์เดียวไปเปิดด้วย Chrome')),
+    h('div', { class: 'row', style: 'gap:8px;align-items:center' }, btn, hint,
+      LIB.offlineFile ? h('a', { class: 'btn', href: LIB.offlineFile, download: 'pdf-thai-tool.html', title: 'ไฟล์ HTML ไฟล์เดียว ดับเบิลคลิกเปิดด้วย Chrome หรือ Edge ใช้ได้โดยไม่ต่ออินเทอร์เน็ต' }, ic('file-arrow-down'), 'ดาวน์โหลดไฟล์เดียว (ออฟไลน์)') : null));
+}
+async function installApp() {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const r = await installPrompt.userChoice.catch(() => null);
+  installPrompt = null;
+  if (r && r.outcome === 'accepted') toast('ติดตั้งแล้ว เปิดได้จากเดสก์ท็อปหรือเมนู Start');
+  const b = $('#btnInstall'); if (b) b.hidden = true;
+}
+function setupPWA() {
+  if (!LIB.pwa) return;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); installPrompt = e;
+    const b = $('#btnInstall'), t = $('#installHint'); if (b) b.hidden = false; if (t) t.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { installPrompt = null; const b = $('.install-box'); if (b) b.remove(); });
+  // เปิดไฟล์ที่ผู้ใช้สั่ง “เปิดด้วย” โปรแกรมที่ติดตั้งแล้ว (file_handlers ใน manifest)
+  if ('launchQueue' in window) launchQueue.setConsumer(async p => {
+    if (!p.files || !p.files.length) return;
+    const fs = await Promise.all(p.files.map(f => f.getFile()));
+    openFiles(fs);
+  });
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading || S.bytes) return; reloading = true; location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const ready = w => {
+      if (!navigator.serviceWorker.controller) return;   // ติดตั้งครั้งแรก ไม่ใช่การอัปเดต
+      // ไม่มีไฟล์เปิดอยู่: เปลี่ยนเป็นเวอร์ชันใหม่ทันที, มีไฟล์เปิดอยู่: รอให้เปิดโปรแกรมครั้งหน้า (ไม่ทำงานที่ค้างอยู่หาย)
+      if (!S.bytes) w.postMessage('skipWaiting');
+      else toast('มีเวอร์ชันใหม่ จะใช้เมื่อเปิดโปรแกรมครั้งถัดไป', 5000);
+    };
+    if (reg.waiting) ready(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing; if (!w) return;
+      w.addEventListener('statechange', () => { if (w.state === 'installed') ready(w); });
+    });
+  }).catch(e => console.warn('service worker', e));
+}
+
 /* ================= เริ่มต้น ================= */
 function selectTab(t) {
   if (!t || t.disabled) return;
@@ -278,6 +335,7 @@ function init() {
   setHdr();
   let rz = 0;
   window.addEventListener('resize', () => { setHdr(); clearTimeout(rz); rz = setTimeout(() => { if (S.tab === 'read' && $('#reader')) layoutReader(true); }, 150); });
+  document.addEventListener('fullscreenchange', placeOverlays);
   document.addEventListener('fullscreenchange', () => setTimeout(() => { if ($('#reader')) layoutReader(true); }, 100));
   // คัดลอกข้อความไทยจากฟอนต์รุ่นเก่า (PUA) ให้เป็นอักษรไทยมาตรฐาน
   document.addEventListener('copy', e => {
@@ -291,6 +349,7 @@ function init() {
     else if (e.key === 'Escape') { const r = $('#reader.pseudo-fs'); if (r) { r.classList.remove('pseudo-fs'); setTimeout(() => layoutReader(true), 50); } }
   });
   downloadsCap();
+  setupPWA();
   renderAll();
 }
 init();

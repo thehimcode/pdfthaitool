@@ -7,9 +7,7 @@
 // เลขหน้า: glyph แต่ละตัวเป็น Form XObject ใช้ซ้ำทุกหน้า (วางด้วยการย่อ/เลื่อนเท่านั้น) ไฟล์จึงโตขึ้นน้อยมาก
 // พิกัด "visible" = ระบบพิกัดของหน้าตามที่เห็นบนจอ (หลังหมุน /Rotate, จุด 0,0 ที่มุมล่างซ้ายของ CropBox) หน่วย pt
 
-const HB_BASE = 'https://cdn.jsdelivr.net/npm/harfbuzzjs@0.4.6/';
-const SARABUN_BASE = 'https://cdn.jsdelivr.net/gh/google/fonts@0e4aaa3b703482fef38ee7385c92084070befd99/ofl/sarabun/';
-const STAMP_FONT_FILES = { regular: 'Sarabun-Regular.ttf', bold: 'Sarabun-Bold.ttf' };
+// ที่อยู่ไฟล์ HarfBuzz และฟอนต์ Sarabun อยู่ที่ LIB (01-core.js)
 
 // ค่าที่ผู้ใช้เลือก (คงอยู่ระหว่างสลับแท็บ)
 const WM = { text: 'สำเนา', weight: 'bold', angle: 'diag', scale: 70, pos: 'center', color: '#808080', opacity: 30, layer: 'over', range: '' };
@@ -36,18 +34,18 @@ function loadScriptOnce(src) {
 let shaperPromise = null;
 function loadShaper() {
   if (!shaperPromise) shaperPromise = (async () => {
-    await loadScriptOnce(HB_BASE + 'hb.js'); await loadScriptOnce(HB_BASE + 'hbjs.js');
+    await loadScriptOnce(LIB.hbJs); await loadScriptOnce(LIB.hbjsJs);
     // โหลด wasm เอง (instantiateStreaming บางสภาพแวดล้อมล้มแล้วต้อง fallback อยู่ดี)
-    const wr = await fetch(HB_BASE + "hb.wasm"); if (!wr.ok) throw new Error("hb.wasm " + wr.status);
-    const inst = await createHarfBuzz({ wasmBinary: new Uint8Array(await wr.arrayBuffer()), locateFile: p => HB_BASE + p });
+    const wr = await fetch(LIB.hbWasm); if (!wr.ok) throw new Error("hb.wasm " + wr.status);
+    const inst = await createHarfBuzz({ wasmBinary: new Uint8Array(await wr.arrayBuffer()), locateFile: () => LIB.hbWasm });
     return { hb: hbjs(inst), fonts: {} };
-  })().catch(e => { shaperPromise = null; console.error(e); throw new Error('โหลดตัวจัดวางอักษรไทยไม่ได้ (ต้องต่ออินเทอร์เน็ต)'); });
+  })().catch(e => { shaperPromise = null; console.error(e); throw new Error(LIB.offline || LIB.pwa ? 'โหลดตัวจัดวางอักษรไทยไม่ได้' : 'โหลดตัวจัดวางอักษรไทยไม่ได้ (ต้องต่ออินเทอร์เน็ต)'); });
   return shaperPromise;
 }
 async function stampFont(weight) {
   const sh = await loadShaper();
   if (!sh.fonts[weight]) sh.fonts[weight] = (async () => {
-    const r = await fetch(SARABUN_BASE + STAMP_FONT_FILES[weight]);
+    const r = await fetch(LIB.sarabun[weight]);
     if (!r.ok) throw new Error('โหลดฟอนต์ Sarabun ไม่ได้');
     const face = sh.hb.createFace(sh.hb.createBlob(await r.arrayBuffer()), 0);
     return { key: weight, upem: face.upem, font: sh.hb.createFont(face), hb: sh.hb, glyphs: new Map() };

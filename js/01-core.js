@@ -2,7 +2,22 @@
 /* ================= พื้นฐาน ================= */
 const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRef, PDFRawStream, PDFStream, PDFNumber, PDFString, PDFHexString, PDFBool } = PDFLib;
 const PDFJS_VER = '3.11.174';
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/pdf.worker.min.js`;
+// ที่อยู่ของไฟล์ที่โหลดภายหลัง: ปกติใช้ CDN (ตรึงเวอร์ชัน)
+// รุ่นเว็บไซต์ (PWA) และรุ่นไฟล์เดียวออฟไลน์ ตั้ง window.LOCAL_LIB ไว้ก่อนโหลดสคริปต์ (สร้างโดย tools/build-site.mjs)
+const HB_CDN = 'https://cdn.jsdelivr.net/npm/harfbuzzjs@0.4.6/';
+const SARABUN_CDN = 'https://cdn.jsdelivr.net/gh/google/fonts@0e4aaa3b703482fef38ee7385c92084070befd99/ofl/sarabun/';
+const LIB = Object.assign({
+  pdfWorker: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/pdf.worker.min.js`,
+  cmaps: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VER}/cmaps/`,
+  stdFonts: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VER}/standard_fonts/`,
+  hbJs: HB_CDN + 'hb.js', hbjsJs: HB_CDN + 'hbjs.js', hbWasm: HB_CDN + 'hb.wasm',
+  sarabun: { regular: SARABUN_CDN + 'Sarabun-Regular.ttf', bold: SARABUN_CDN + 'Sarabun-Bold.ttf' },
+  qrcode: 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
+  offline: false,    // true = รุ่นไฟล์เดียวที่รวมทุกอย่างไว้ ใช้ได้โดยไม่ต่ออินเทอร์เน็ต
+  pwa: false,        // true = รุ่นเว็บไซต์ ติดตั้งเป็นโปรแกรมได้ (service worker + manifest)
+  offlineFile: ''    // ลิงก์ดาวน์โหลดรุ่นไฟล์เดียว (เฉพาะรุ่นเว็บไซต์)
+}, window.LOCAL_LIB || {});
+pdfjsLib.GlobalWorkerOptions.workerSrc = LIB.pdfWorker;
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -34,15 +49,26 @@ const fmtMM = v => (Math.round(v * 10) / 10).toLocaleString('th-TH');
 const f4 = v => { const r = Math.round(v * 10000) / 10000; return Object.is(r, -0) ? '0' : String(r); };
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
+// ตอนเต็มจอ (requestFullscreen) เบราว์เซอร์แสดงเฉพาะสิ่งที่อยู่ใน element ที่เต็มจอ
+// หน้าต่าง/แถบกำลังทำงาน/แจ้งเตือน/เมนูคลิกขวา จึงต้องอยู่ใน element นั้น ไม่งั้นมองไม่เห็นจนกว่าจะออกจากเต็มจอ
+const overlayRoot = () => document.fullscreenElement || document.body;
+/** ย้ายของที่ลอยอยู่ไปไว้ใน overlayRoot() (เรียกเมื่อเข้า/ออกเต็มจอ) */
+function placeOverlays() {
+  const r = overlayRoot();
+  for (const el of $$('#busy, .toast, .modal, .ctxmenu')) if (el.parentNode !== r) r.append(el);
+}
 let toastTimer;
 function toast(msg, ms = 3200) {
-  let t = $('.toast'); if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); }
+  let t = $('.toast'); if (!t) t = h('div', { class: 'toast', role: 'status' });
+  if (t.parentNode !== overlayRoot()) overlayRoot().append(t);
   t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 const busy = {
-  on(msg, sub = '') { $('#busy').classList.add('on'); $('#busyMsg').textContent = msg; $('#busySub').textContent = sub; $('#busyBar').style.width = '0%'; },
-  set(frac, sub) { $('#busyBar').style.width = Math.round(clamp01(frac) * 100) + '%'; if (sub != null) $('#busySub').textContent = sub; },
-  off() { $('#busy').classList.remove('on'); }
+  // เก็บ element ไว้เอง: ถ้าแถบนี้อยู่ในหน้าจออ่านที่เต็มจอแล้วหน้าจออ่านถูกสร้างใหม่ ก็ยังใช้ต่อได้
+  el: { box: $('#busy'), msg: $('#busyMsg'), sub: $('#busySub'), bar: $('#busyBar') },
+  on(msg, sub = '') { const E = this.el; if (E.box.parentNode !== overlayRoot()) overlayRoot().append(E.box); E.box.classList.add('on'); E.msg.textContent = msg; E.sub.textContent = sub; E.bar.style.width = '0%'; },
+  set(frac, sub) { const E = this.el; E.bar.style.width = Math.round(clamp01(frac) * 100) + '%'; if (sub != null) E.sub.textContent = sub; },
+  off() { this.el.box.classList.remove('on'); }
 };
 let lastYield = 0;
 async function yieldUI() { const t = performance.now(); if (t - lastYield > 40) { lastYield = t; await sleep(0); } }
@@ -56,7 +82,7 @@ function modal(title, body, actions) {
         h('div', { class: 'row', style: 'justify-content:flex-end' },
           actions.map(a => h('button', { class: 'btn' + (a.primary ? ' primary' : ''), type: 'button', onclick: () => close(a.value) }, a.label)))));
     m.addEventListener('keydown', e => { if (e.key === 'Escape') close(null); });
-    document.body.append(m);
+    overlayRoot().append(m);
     const f = m.querySelector('input,select,button.primary'); if (f) f.focus();
   });
 }
